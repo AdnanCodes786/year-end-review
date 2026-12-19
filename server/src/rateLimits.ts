@@ -24,16 +24,17 @@ export function callerAddress(req: Request): string {
 /** For requests without a valid login: public routes and rejected tokens. */
 export const anonymousLimiter = rateLimit({ ...common, limit: 120, keyGenerator: callerAddress });
 
+function signedInUser(req: Request): string {
+  const { uid } = req as AuthedRequest;
+  // Everyone using the demo shares one uid, so count each demo login separately
+  return uid === DEMO_UID ? `demo:${req.header("authorization") ?? ""}` : `user:${uid}`;
+}
+
 /** For signed-in requests. Must run after `authenticate`. Never depends on IP addresses or proxies. */
-export const userLimiter = rateLimit({
-  ...common,
-  limit: 120,
-  keyGenerator: (req) => {
-    const { uid } = req as AuthedRequest;
-    // Everyone using the demo shares one uid, so count each demo login separately
-    return uid === DEMO_UID ? `demo:${req.header("authorization") ?? ""}` : `user:${uid}`;
-  },
-});
+export const userLimiter = rateLimit({ ...common, limit: 120, keyGenerator: signedInUser });
+
+/** For requests that can call Gemini, because each one costs quota. */
+export const aiLimiter = rateLimit({ ...common, limit: 20, keyGenerator: signedInUser });
 
 /** Slows down password guessing on one account, whatever address it comes from. */
 export const failedLoginLimiter = rateLimit({

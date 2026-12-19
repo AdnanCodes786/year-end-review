@@ -28,15 +28,17 @@ export interface SavedResult {
 export interface Session {
   id: string;
   uid: string; // Firebase uid, or "dev" when auth is disabled
-  createdAt: number;
   touchedAt: number;
   sources: Partial<Record<Source, SourceState>>;
   range?: { from: string; to: string };
   links: Link[];
   decisions: Map<string, "confirmed" | "rejected" | "manual">; // survive re-syncs; keyed by link id
   initiatives: Initiative[];
-  /** AI-written initiative titles keyed by sorted member ids, reused across regrouping. */
-  initiativeNames: Map<string, { title: string; summary: string }>;
+  /** The user's privacy choices. They outlive the activities, which come and go with the period and connection. */
+  privacy: {
+    items: Map<string, boolean>; // by activity id
+    groups: Set<string>; // private "source:<source>" and "repo:<owner/name>", also for items loaded later
+  };
   /** Increments when analysed data changes, so saved AI results can be recognised as out of date. */
   dataVersion: number;
   results: Partial<Record<ResultKind, SavedResult>>;
@@ -108,13 +110,12 @@ function createSession(uid: string): Session {
   const session: Session = {
     id: randomUUID(),
     uid,
-    createdAt: now,
     touchedAt: now,
     sources: {},
     links: [],
     decisions: new Map(),
     initiatives: [],
-    initiativeNames: new Map(),
+    privacy: { items: new Map(), groups: new Set() },
     dataVersion: 0,
     results: {},
     chat: [],

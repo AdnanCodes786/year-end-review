@@ -9,7 +9,7 @@ Errors: non-2xx with `{ "error": string }`.
 |---|---|---|
 | GET `/config` | | `{ authRequired: boolean, geminiConfigured: boolean, firebase: object \| null }` (`firebase` = web config for `initializeApp`, null when auth is off) |
 | POST `/session` | | `{ sessionId }` |
-| GET `/connections` | | `Connection[]` (always 3 entries: github, jira, slack) |
+| GET `/connections` | | `Connection[]` (always 3 entries: github, jira, calendar) |
 | POST `/connect/github` | `{ profile?: string, token?: string }` (at least one; `profile` = profile URL or username, public activity only; `token` = read-only PAT for private repos) | `Connection` |
 | POST `/connect/jira` | `{ siteUrl, email, apiToken }` | `Connection` |
 | POST `/connect/calendar` | `{ accessToken }` (Google OAuth access token, scope `calendar.readonly`, obtained client-side) | `Connection` |
@@ -35,4 +35,8 @@ Errors: non-2xx with `{ "error": string }`.
 
 Finding = `{ title, text, evidenceIds: string[], confidence: "high"|"medium"|"thin", caveat: string }`.
 Evidence IDs look like `GH-PR-acme/api#123`, `JIRA-PAY-42`, `CAL-<eventId>`. Resolve them via `GET /activities` (cache the list) to render chips, tooltips and source links (`Activity.url`).
+The `/connect/*` requests except `sample` also accept `from` and `to`, and their `Connection` has `warnings: string[]`. When another source is already loaded, its period is used instead, so that all data covers the same dates.
+If a source fails during `/sync`, its earlier activities stay and `Connection.error` says why. If every source fails, the period doesn't change either.
+A private source or repository (`/privacy/bulk`) also applies to its items that are loaded later. Making activities private deletes the AI results and the chat answers that cite them.
+Limits: 120 requests a minute per user, and 20 for the POST routes that can call the AI (`/insights`, `/report`, `/plan`, `/chat`, `/share`). `/share` answers 409 if private text is found in the copy.
 Private activities are still returned by `/activities` (with `private: true`) so the user can toggle them back.

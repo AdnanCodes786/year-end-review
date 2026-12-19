@@ -42,6 +42,7 @@ export function InsightsScreen({ onNavigate }: { onNavigate: (id: ScreenId) => v
           <div>
             <Tabs label="Insight dimensions" tabs={DIMENSIONS} active={tab} onChange={setTab}>
               <div className="stack">
+                <h2 className="visually-hidden">{DIMENSIONS.find((d) => d.id === tab)?.label}</h2>
                 <FindingList
                   findings={dimension?.findings ?? []}
                   emptyText="Your data did not support any findings for this dimension."

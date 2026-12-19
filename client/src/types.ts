@@ -5,7 +5,7 @@ export const SOURCES: readonly Source[] = ['github', 'jira', 'calendar']
 
 export type ActivityKind = 'pr' | 'commit' | 'review' | 'issue' | 'ticket' | 'meeting'
 export type Confidence = 'high' | 'medium' | 'thin'
-export type LinkBasis = 'jira_key' | 'pr_url' | 'branch' | 'time_window' | 'semantic'
+export type LinkBasis = 'jira_key' | 'pr_url' | 'time_window' | 'semantic'
 export type LinkStatus = 'auto' | 'confirmed' | 'rejected' | 'manual'
 
 export interface Activity {

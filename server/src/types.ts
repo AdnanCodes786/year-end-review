@@ -11,7 +11,7 @@ export type ActivityKind = "pr" | "commit" | "review" | "issue" | "ticket" | "me
 
 /** One normalized unit of engineering activity from any source. */
 export interface Activity {
-  id: string; // GH-PR-acme/api#123 | JIRA-PAY-42 | SL-<channel>-<ts>
+  id: string; // GH-PR-acme/api#123 | JIRA-PAY-42 | CAL-<eventId>
   source: Source;
   kind: ActivityKind;
   ts: string; // ISO datetime
@@ -28,7 +28,7 @@ export interface Activity {
   meta: Record<string, string | number | boolean | null>;
 }
 
-export const LINK_BASES = ["jira_key", "pr_url", "branch", "time_window", "semantic"] as const;
+export const LINK_BASES = ["jira_key", "pr_url", "time_window", "semantic"] as const;
 export type LinkBasis = (typeof LINK_BASES)[number];
 
 export const CONFIDENCE = ["high", "medium", "thin"] as const;
@@ -47,7 +47,7 @@ export interface Link {
 export interface Initiative {
   id: string; // INIT-1...
   title: string;
-  summary: string; // AI generated (may be a deterministic fallback)
+  summary: string;
   activityIds: string[];
   sources: Source[];
   startTs: string;
@@ -131,14 +131,6 @@ export const ReportSchema = z.object({
 });
 export type Report = z.infer<typeof ReportSchema>;
 
-export const InitiativeNamesSchema = z.object({
-  initiatives: z.array(z.object({ id: z.string(), title: z.string(), summary: z.string() })),
-});
-
-export const SemanticLinksSchema = z.object({
-  links: z.array(z.object({ from: z.string(), to: z.string(), reason: z.string() })),
-});
-
 export const YearPlanGoalSchema = z.object({
   quarter: z.enum(["Q1", "Q2", "Q3", "Q4"]),
   title: z.string(),
@@ -157,13 +149,11 @@ export type YearPlanGoal = z.infer<typeof YearPlanGoalSchema>;
 export const WorkItemSchema = FindingSchema.omit({ confidence: true }).extend({
   source: z.enum(SOURCES).describe("jira = tickets worked on, github = code written, calendar = meetings held"),
 });
-export type WorkItem = z.infer<typeof WorkItemSchema>;
 
 export const MistakeSchema = FindingSchema.extend({
   text: z.string().describe("What went wrong, as shown by the cited activities"),
   improvement: z.string().describe("One specific change that would prevent it next time"),
 });
-export type Mistake = z.infer<typeof MistakeSchema>;
 
 export const YearPlanSchema = z.object({
   headline: z.string(),
@@ -175,7 +165,6 @@ export const YearPlanSchema = z.object({
   quarterlyRoadmap: z.array(YearPlanGoalSchema),
   insufficientEvidence: z.array(z.string()),
 });
-export type YearPlan = z.infer<typeof YearPlanSchema>;
 
 export const ChatAnswerSchema = z.object({
   answer: z.string(),
@@ -196,7 +185,7 @@ export interface ChatTurn {
 /* Request schemas                                                     */
 /* ------------------------------------------------------------------ */
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = z.iso.date("Use dates in the form YYYY-MM-DD");
 
 /** Public activity needs only a profile URL/username; a token adds private repos and higher rate limits. */
 export const ConnectGithubSchema = z
@@ -233,5 +222,6 @@ export const PrivacyBulkSchema = z.object({
   value: z.string().min(1).max(200),
   private: z.boolean(),
 });
+export type BulkPrivacy = z.infer<typeof PrivacyBulkSchema>;
 export const PatchLinkSchema = z.object({ status: z.enum(["confirmed", "rejected", "auto"]) });
 export const CreateLinkSchema = z.object({ from: z.string(), to: z.string() });

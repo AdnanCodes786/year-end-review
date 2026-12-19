@@ -3,7 +3,8 @@ import express from "express";
 import helmet from "helmet";
 import { config } from "./config.js";
 import { log } from "./logger.js";
-import { apiRouter, errorHandler } from "./routes.js";
+import { errorHandler } from "./errorHandler.js";
+import { apiRouter } from "./routes/index.js";
 
 export function createApp() {
   const app = express();
@@ -16,7 +17,7 @@ export function createApp() {
   );
   app.use(express.json({ limit: "256kb" }));
 
-  // Live request logger (skips noisy /api/logs polling)
+  // Request logger. Reading the log is not logged itself.
   app.use((req, res, next) => {
     if (req.path === "/api/logs") {
       next();

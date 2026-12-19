@@ -60,6 +60,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setInitiatives(inits)
       setLinks(lnks)
       setMetrics(mets)
+      setDataVersion((v) => v + 1)
     } catch (e) {
       if (refresh === latestRefresh.current) setError(errorMessage(e))
     }
@@ -70,7 +71,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const replaceActivity = useCallback(
     (updated: Activity) => {
       setActivities((list) => list.map((a) => (a.id === updated.id ? updated : a)))
-      setDataVersion((v) => v + 1)
       window.clearTimeout(refreshTimer.current)
       refreshTimer.current = window.setTimeout(() => void refreshDerived(), REFRESH_DELAY_MS)
     },

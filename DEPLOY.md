@@ -130,7 +130,7 @@ Render's free plan puts the server to sleep after 15 minutes without requests, a
 | Every request in the app fails, but `/health` works | Placeholder or wrong host in `client/vercel.json`. Fix, push, wait for Vercel |
 | 502, 504 or a Render loading page on the first request | The server was asleep, see step 6 |
 | 504 after 2 minutes | Vercel's 120-second limit. Try again or sync a shorter date range |
-| 429 "Too many requests" | More than 120 requests in a minute, or 10 wrong passwords for one account. Wait a minute |
+| 429 "Too many requests" | More than 120 requests or 20 AI requests in a minute, or 10 wrong passwords for one account. Wait a minute |
 | "No active session" | The server restarted during a demo login. Reload the page |
 
 ## Good to know
