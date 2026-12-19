@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Generated } from '../hooks/useGenerated'
 import { GenerationProgress } from './GenerationProgress'
-import { ErrorAlert, Notice } from './Status'
+import { ErrorAlert, LoadingStatus, Notice } from './Status'
 
 interface GenerationPanelProps {
   generation: Generated<unknown>
@@ -19,8 +19,10 @@ interface GenerationPanelProps {
 
 /** Shared frame for slow AI results: generate button, progress, error, stale and discarded-claim notices. */
 export function GenerationPanel({ generation, noun, intro, progressLabel, droppedCount, actions, children }: GenerationPanelProps) {
-  const { data, stale, running, error, run } = generation
+  const { data, stale, loading, running, error, run } = generation
   const hasResult = data !== null
+
+  if (loading) return <LoadingStatus label={`Loading your saved ${noun}…`} />
 
   return (
     <div className="stack">

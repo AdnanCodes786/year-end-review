@@ -12,6 +12,7 @@ import {
   YearPlanSchema,
   type Activity,
   type ChatAnswer,
+  type ChatTurn,
   type Finding,
   type Initiative,
   type Metrics,
@@ -236,8 +237,12 @@ Fields:
   };
 }
 
+/** Earlier questions and answers sent along, so follow-ups make sense. */
+const MAX_CONTEXT_TURNS = 12;
+
 export async function runChat(
-  messages: { role: "user" | "assistant"; content: string }[],
+  question: string,
+  previous: ChatTurn[],
   activities: Activity[],
   initiatives: Initiative[],
   metrics: Metrics,
@@ -252,15 +257,20 @@ export async function runChat(
     };
   }
   const ctx = buildContext(publicActs, initiatives, metrics);
-  const history = messages.map((m) => `${m.role.toUpperCase()}: ${m.content}`).join("\n\n");
+  const history = previous
+    .slice(-MAX_CONTEXT_TURNS)
+    .map((t) => `USER: ${t.question}\n\nASSISTANT: ${t.answer.answer}`)
+    .join("\n\n");
   const raw = await generateStructured({
     schema: ChatAnswerSchema,
     prompt: `${ctx.text}
 
-CONVERSATION HISTORY:
-${history}
+EARLIER CONVERSATION:
+${history || "(none)"}
 
-Respond to the latest USER message:
+USER: ${question}
+
+Respond to this last USER message:
 - Answer the question in the first sentence, then give the reasons. Keep it under 150 words unless the user asks for detail. Separate paragraphs with a blank line.
 - Put the IDs of every activity you rely on in evidenceIds.
 - If the data doesn't contain the answer, say what is missing instead of guessing.

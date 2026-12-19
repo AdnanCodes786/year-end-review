@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react'
 import { useWorkspace } from '../context/workspace'
-import { usefulWarnings } from '../format'
 import type { Connection } from '../types'
 import { useAction } from './useAction'
 
@@ -15,7 +14,7 @@ export function useConnect() {
       setWarnings([])
       return run(async () => {
         const connection = await request()
-        setWarnings(usefulWarnings(connection.warnings ?? []))
+        setWarnings(connection.warnings ?? [])
         await reload()
       })
     },

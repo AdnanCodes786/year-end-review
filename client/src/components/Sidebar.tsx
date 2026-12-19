@@ -33,7 +33,7 @@ export function Sidebar({ active, onSelect }: { active: ScreenId; onSelect: (id:
   }, [active])
 
   return (
-    <div className="sidebar">
+    <aside className="sidebar" aria-label="Screens and sources">
       <nav aria-label="Main">
         <ul className="nav-list" ref={listRef}>
           {SCREENS.map(({ id, label, hint }) => (
@@ -62,6 +62,6 @@ export function Sidebar({ active, onSelect }: { active: ScreenId; onSelect: (id:
           ))}
         </ul>
       )}
-    </div>
+    </aside>
   )
 }

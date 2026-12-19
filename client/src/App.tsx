@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrandMark } from './components/BrandMark'
 import { GeminiKeyNotice } from './components/GeminiKeyNotice'
 import { PrivacyNote } from './components/PrivacyNote'
@@ -7,7 +7,7 @@ import { ErrorAlert, LoadingStatus } from './components/Status'
 import { useWorkspace } from './context/workspace'
 import { WorkspaceProvider } from './context/WorkspaceProvider'
 import { useBootstrap } from './hooks/useBootstrap'
-import type { ScreenId } from './screens'
+import { SCREENS, type ScreenId } from './screens'
 import { AnalystScreen } from './screens/AnalystScreen'
 import { DashboardScreen } from './screens/DashboardScreen'
 import { ExplorerScreen } from './screens/ExplorerScreen'
@@ -57,6 +57,14 @@ function Shell({ geminiConfigured, ...account }: HeaderProps & { geminiConfigure
   const [active, setActive] = useState<ScreenId>('analyst')
   const mainRef = useRef<HTMLElement>(null)
   const panel = (id: ScreenId) => ({ hidden: id !== active, className: 'screen' })
+
+  useEffect(() => {
+    const label = SCREENS.find((s) => s.id === active)?.label
+    document.title = `${label} – YearTrace`
+    return () => {
+      document.title = 'YearTrace'
+    }
+  }, [active])
 
   const select = (id: ScreenId) => {
     setActive(id)

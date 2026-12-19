@@ -1,4 +1,5 @@
-import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
 import type { NextFunction, Request, Response } from "express";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -10,7 +11,7 @@ import { HttpError } from "./http.js";
 import { UserModel } from "./models/user.model.js";
 import { DEMO_UID, type Session, getSession } from "./session.js";
 
-export const DEV_UID = "dev";
+const DEV_UID = "dev";
 const DEMO_EMAIL = "alex.rivera@acme.dev";
 
 export interface AuthUser {
@@ -77,12 +78,15 @@ async function insertAccount({ uid, ...account }: StoredAccount): Promise<boolea
   }
 }
 
-function hashPassword(password: string, salt: string): string {
-  return scryptSync(password, salt, 64).toString("hex");
+/** Runs outside the main thread, so other requests don't wait while a password is hashed. */
+const scryptAsync = promisify<string, string, number, Buffer>(scrypt);
+
+async function hashPassword(password: string, salt: string): Promise<string> {
+  return (await scryptAsync(password, salt, 64)).toString("hex");
 }
 
-function verifyPassword(password: string, salt: string, expectedHex: string): boolean {
-  const actual = Buffer.from(hashPassword(password, salt), "hex");
+async function verifyPassword(password: string, salt: string, expectedHex: string): Promise<boolean> {
+  const actual = Buffer.from(await hashPassword(password, salt), "hex");
   const expected = Buffer.from(expectedHex, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
@@ -94,7 +98,7 @@ function signToken(user: AuthUser): string {
   return `e360.${payload}.${sig}`;
 }
 
-export function verifyLocalToken(token: string): AuthUser | null {
+function verifyLocalToken(token: string): AuthUser | null {
   const parts = token.split(".");
   if (parts.length !== 3 || parts[0] !== "e360") return null;
   const [, payload = "", sig = ""] = parts;
@@ -119,7 +123,7 @@ export async function registerAccount(input: z.infer<typeof SignupSchema>): Prom
     name: input.name,
     email,
     salt,
-    passwordHash: hashPassword(input.password, salt),
+    passwordHash: await hashPassword(input.password, salt),
   };
   if (email === DEMO_EMAIL || !(await insertAccount(account))) {
     throw new HttpError(409, "An account with this email already exists. Sign in instead.");
@@ -131,7 +135,7 @@ export async function registerAccount(input: z.infer<typeof SignupSchema>): Prom
 export async function loginAccount(input: z.infer<typeof LoginSchema>): Promise<{ token: string; user: AuthUser }> {
   const email = input.email.toLowerCase();
   const account = await findAccount(email);
-  if (!account || !verifyPassword(input.password, account.salt, account.passwordHash)) {
+  if (!account || !(await verifyPassword(input.password, account.salt, account.passwordHash))) {
     throw new HttpError(401, "Incorrect email or password.");
   }
   if (dbEnabled()) await UserModel.updateOne({ _id: account.uid }, { $set: { lastLoginAt: new Date() } });

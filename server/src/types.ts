@@ -185,6 +185,13 @@ export const ChatAnswerSchema = z.object({
 });
 export type ChatAnswer = z.infer<typeof ChatAnswerSchema>;
 
+/** One saved question and its answer. */
+export interface ChatTurn {
+  question: string;
+  answer: ChatAnswer;
+  askedAt: string;
+}
+
 /* ------------------------------------------------------------------ */
 /* Request schemas                                                     */
 /* ------------------------------------------------------------------ */
@@ -219,12 +226,7 @@ export const ConnectCalendarSchema = z.object({
   from: isoDate.optional(),
   to: isoDate.optional(),
 });
-export const ChatRequestSchema = z.object({
-  messages: z
-    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(2000) }))
-    .min(1)
-    .max(30),
-});
+export const ChatRequestSchema = z.object({ question: z.string().trim().min(1).max(2000) });
 export const PatchActivitySchema = z.object({ private: z.boolean() });
 export const PrivacyBulkSchema = z.object({
   field: z.enum(["repo", "source"]),

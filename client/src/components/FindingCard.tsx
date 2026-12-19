@@ -34,8 +34,8 @@ export function FindingList({ findings, emptyText }: { findings: Finding[]; empt
   if (findings.length === 0) return <p className="muted">{emptyText}</p>
   return (
     <div>
-      {findings.map((finding) => (
-        <FindingCard key={finding.title} finding={finding} />
+      {findings.map((finding, index) => (
+        <FindingCard key={index} finding={finding} />
       ))}
     </div>
   )
@@ -50,8 +50,8 @@ export function InsufficientEvidence({ topics }: { topics: string[] }) {
         <p className="muted">Your synced data can’t support conclusions on these topics, so none are given.</p>
       </div>
       <ul className="bullets">
-        {topics.map((topic) => (
-          <li key={topic}>{topic}</li>
+        {topics.map((topic, index) => (
+          <li key={index}>{topic}</li>
         ))}
       </ul>
     </section>

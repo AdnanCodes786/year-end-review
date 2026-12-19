@@ -24,10 +24,13 @@ Errors: non-2xx with `{ "error": string }`.
 | POST `/links` | `{ from, to }` | `{ links: Link[], initiatives: Initiative[] }` |
 | GET `/initiatives` | | `Initiative[]` |
 | GET `/metrics` | | `Metrics` |
-| POST `/insights` | | `{ dimensions: { key, findings: Finding[], insufficientEvidence: string[] }[], droppedFindings: number }` (slow, 10-40s; cached until data changes; `?refresh=1` to recompute) |
+| POST `/insights` | | `{ dimensions: { key, findings: Finding[], insufficientEvidence: string[] }[], droppedFindings: number }` (slow, 10-40s; saved; `?refresh=1` writes a new one) |
 | POST `/report` | | `{ summary, sections: { key, items: Finding[] }[], insufficientEvidence: string[], droppedItems: number }` (slow) |
 | POST `/plan` | | `{ headline, yearSummary, timeline, workDone, strengthsObserved, mistakes, quarterlyRoadmap, insufficientEvidence, droppedItems }` (slow). `timeline` counts are measured in code; the rest is AI text checked against the cited activities |
-| POST `/chat` | `{ messages: {role, content}[] }` | `{ answer, evidenceIds: string[], confidence, thinEvidence: boolean }` |
+| GET `/insights`, `/report`, `/plan` | | `{ data, stale }`: the saved result (`data` is null if there is none). `stale` is true when the synced data has changed since. Never calls the AI |
+| GET `/chat` | | `ChatTurn[]`, the saved conversation, oldest first |
+| POST `/chat` | `{ question: string }` | `ChatTurn` = `{ question, answer: { answer, evidenceIds: string[], confidence, thinEvidence: boolean }, askedAt }`. The server adds earlier turns as context |
+| DELETE `/chat` | | `[]` |
 | POST `/share` | | `{ markdown: string, excludedCount: number }` (report as shareable markdown, private data removed) |
 
 Finding = `{ title, text, evidenceIds: string[], confidence: "high"|"medium"|"thin", caveat: string }`.

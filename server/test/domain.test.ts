@@ -142,6 +142,12 @@ describe("Evidence verification & privacy leak guard", () => {
     expect(findLeaks("Mentioning CAL-one-on-one-mar in output", SAMPLE_ACTIVITIES).length).toBeGreaterThan(0);
     expect(findLeaks("Notes from 1:1 Alex / Dana: growth path last month", SAMPLE_ACTIVITIES).length).toBeGreaterThan(0);
   });
+
+  it("does not mistake a longer ID for a private one", () => {
+    const secret = { ...SAMPLE_ACTIVITIES[0]!, id: "GH-PR-acme/api#1", title: "Secret", body: "", private: true };
+    expect(findLeaks("Evidence: GH-PR-acme/api#12, GH-PR-acme/api#13", [secret])).toEqual([]);
+    expect(findLeaks("Evidence: GH-PR-acme/api#12, GH-PR-acme/api#1", [secret])).toEqual([secret]);
+  });
 });
 
 describe("Deterministic metrics", () => {

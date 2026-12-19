@@ -9,7 +9,7 @@ let clientKey = "";
 
 function getClient(): GoogleGenAI {
   if (!isGeminiConfigured()) {
-    throw new HttpError(503, "GEMINI_API_KEY is not configured yet. Paste your Google AI Studio key in the banner above or in recap/server/.env.");
+    throw new HttpError(503, "AI features need a Gemini API key, and this server has none (GEMINI_API_KEY).");
   }
   if (!client || clientKey !== config.geminiApiKey) {
     client = new GoogleGenAI({ apiKey: config.geminiApiKey });
@@ -38,14 +38,11 @@ export async function generateStructured<T>(opts: {
   schema: ZodType<T>;
   prompt: string;
   model?: string;
-  systemExtra?: string;
 }): Promise<T> {
   const ai = getClient();
   const model = opts.model ?? config.geminiModel;
   const jsonSchema = z.toJSONSchema(opts.schema);
-  const systemInstruction = opts.systemExtra ? `${SYSTEM_GUARD}\n${opts.systemExtra}` : SYSTEM_GUARD;
 
-  let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     const started = Date.now();
     try {
@@ -54,7 +51,7 @@ export async function generateStructured<T>(opts: {
         model,
         contents: opts.prompt,
         config: {
-          systemInstruction,
+          systemInstruction: SYSTEM_GUARD,
           temperature: 0.2,
           responseMimeType: "application/json",
           responseJsonSchema: jsonSchema,
@@ -68,7 +65,6 @@ export async function generateStructured<T>(opts: {
       log.info("gemini", `${model} succeeded in ${Date.now() - started}ms (outputChars=${text.length})`);
       return result;
     } catch (err) {
-      lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
       log.warn("gemini", `${model} attempt ${attempt + 1} failed after ${Date.now() - started}ms: ${msg}`);
       if (/\b429\b|RESOURCE_EXHAUSTED|rate limit/i.test(msg)) {
@@ -78,14 +74,10 @@ export async function generateStructured<T>(opts: {
         }
         throw new HttpError(429, "Gemini API rate limit reached. Wait a few seconds and try again.");
       }
-      if (/API_KEY_INVALID|401|403/i.test(msg)) {
-        throw new HttpError(502, "Gemini rejected GEMINI_API_KEY. Verify your Google AI Studio key in server/.env.");
+      if (/API_KEY_INVALID|\b40[13]\b/i.test(msg)) {
+        throw new HttpError(502, "Gemini rejected this server's API key (GEMINI_API_KEY).");
       }
-      if (attempt === 0) continue;
     }
   }
-  throw new HttpError(
-    502,
-    `Gemini generation failed: ${lastErr instanceof Error ? lastErr.message : "unexpected model output"}`,
-  );
+  throw new HttpError(502, "The AI did not return a usable answer. Please try again."); // the reason is in the log
 }

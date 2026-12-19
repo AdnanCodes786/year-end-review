@@ -26,7 +26,7 @@ export function CalendarCard({ connection }: { connection: Connection | undefine
       source="calendar"
       connection={connection}
       warnings={warnings}
-      reads="Meetings with other people or a video link: title, time, length, number of attendees and the first 400 characters of the description. Never recordings or transcripts. Events marked private in Google stay private here."
+      reads="Meetings with other people or a video link: title, time, length, number of attendees and the first 400 characters of the description, which is also searched for ticket and pull request links. Never recordings or transcripts. Events marked private in Google stay private here."
     >
       <form onSubmit={(e) => void submitToken(e)} className="form">
         {firebaseReady && (

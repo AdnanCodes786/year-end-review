@@ -41,7 +41,7 @@ export async function connectCalendar(accessToken: string): Promise<CalendarCred
 const hasMeet = (e: GoogleEvent): boolean =>
   !!e.hangoutLink || !!e.conferenceData?.entryPoints?.some((p) => p.entryPointType === "video");
 
-/** Timed, non-cancelled meetings with at least one other attendee or a video link. Metadata only. */
+/** Timed, non-cancelled meetings with at least one other attendee or a video link. Keeps the start of the description, never who attended. */
 export function toMeeting(e: GoogleEvent): Activity | null {
   const start = e.start?.dateTime;
   const end = e.end?.dateTime;
@@ -102,6 +102,5 @@ export async function fetchCalendar(creds: CalendarCreds, range: DateRange): Pro
     if (page === MAX_PAGES - 1) warnings.push("Calendar: more than 1000 events; only the first 1000 were loaded.");
   }
   const activities = events.map(toMeeting).filter((a): a is Activity => a !== null);
-  warnings.push("Calendar: only meeting metadata (title, time, attendee count) is used, never meeting content.");
   return { activities, warnings };
 }

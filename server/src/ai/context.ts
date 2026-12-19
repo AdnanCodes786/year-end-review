@@ -1,9 +1,10 @@
 import { dataNotes, findSignals, quarterFacts } from "../analysis/signals.js";
 import { analyzable } from "../privacy.js";
 import type { Activity, Initiative, Metrics } from "../types.js";
+import { numbersIn } from "./cleanup.js";
 
 /** About 100,000 tokens of activity text, well inside Gemini's context window. */
-export const MAX_ACTIVITY_CHARS = 400_000;
+const MAX_ACTIVITY_CHARS = 400_000;
 const MAX_SIGNAL_IDS = 40;
 
 export interface AiContext {
@@ -11,7 +12,12 @@ export interface AiContext {
   text: string;
   /** Activities the model was shown. Only these may be cited. */
   shown: Activity[];
+  /** Every number in `text`, used to find numbers the model made up. */
+  numbers: ReadonlySet<string>;
 }
+
+/** Other people write some titles (tickets, invitations), so they must not close the data block or add lines to it. */
+const asData = (text: string): string => text.replace(/\s+/g, " ").replace(/<(?=\s*\/?\s*engineering_data)/gi, "(");
 
 function describe(a: Activity): string {
   const meta = Object.entries(a.meta)
@@ -19,7 +25,7 @@ function describe(a: Activity): string {
     .map(([k, v]) => `${k}=${String(v)}`)
     .join(", ");
   const body = a.body ? ` | ${a.body.slice(0, 400)}` : "";
-  return `[${a.id}] ${a.ts.slice(0, 10)} ${a.kind}${meta ? ` (${meta})` : ""}: ${a.title}${body}`;
+  return asData(`[${a.id}] ${a.ts.slice(0, 10)} ${a.kind}${meta ? ` (${meta})` : ""}: ${a.title}${body}`);
 }
 
 /** Keeps items spread evenly over the list, so a cut never removes one part of the year. */
@@ -91,11 +97,11 @@ ${signals.join("\n") || "- None found"}
 ## LINKED WORK ACROSS TOOLS
 ${
   initiatives
-    .map((i) => `- ${i.id} "${i.title}" (${i.startTs.slice(0, 10)} to ${i.endTs.slice(0, 10)}): ${i.activityIds.join(", ")}`)
+    .map((i) => `- ${i.id} "${asData(i.title)}" (${i.startTs.slice(0, 10)} to ${i.endTs.slice(0, 10)}): ${i.activityIds.join(", ")}`)
     .join("\n") || "- None found"
 }
 
 ${lists.join("\n\n")}
 </engineering_data>`;
-  return { text, shown };
+  return { text, shown, numbers: new Set(numbersIn(text)) };
 }

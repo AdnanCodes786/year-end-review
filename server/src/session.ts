@@ -3,8 +3,9 @@ import { config } from "./config.js";
 import { log } from "./logger.js";
 import { dbEnabled } from "./db.js";
 import { HttpError } from "./http.js";
+import { findLeaks } from "./privacy.js";
 import { loadSession, saveSession } from "./sessionStore.js";
-import type { Activity, Initiative, Insights, Link, Report, Source } from "./types.js";
+import type { Activity, ChatTurn, Initiative, Link, Source } from "./types.js";
 import type { GithubCreds } from "./connectors/github.js";
 import type { JiraCreds } from "./connectors/jira.js";
 import type { CalendarCreds } from "./connectors/calendar.js";
@@ -15,6 +16,13 @@ export interface SourceState {
   creds?: GithubCreds | JiraCreds | CalendarCreds;
   activities: Activity[];
   error?: string;
+}
+
+export type ResultKind = "insights" | "report" | "plan";
+
+export interface SavedResult {
+  data: unknown;
+  dataVersion: number;
 }
 
 export interface Session {
@@ -29,7 +37,10 @@ export interface Session {
   initiatives: Initiative[];
   /** AI-written initiative titles keyed by sorted member ids, reused across regrouping. */
   initiativeNames: Map<string, { title: string; summary: string }>;
-  cache: { insights?: unknown; report?: unknown; plan?: unknown; version: number };
+  /** Increments when analysed data changes, so saved AI results can be recognised as out of date. */
+  dataVersion: number;
+  results: Partial<Record<ResultKind, SavedResult>>;
+  chat: ChatTurn[];
 }
 
 /** Everyone who clicks "Demo Engineer" shares this account, so its workspaces are never saved or reused. */
@@ -104,7 +115,9 @@ function createSession(uid: string): Session {
     decisions: new Map(),
     initiatives: [],
     initiativeNames: new Map(),
-    cache: { version: 0 },
+    dataVersion: 0,
+    results: {},
+    chat: [],
   };
   sessions.set(session.id, session);
   return session;
@@ -130,8 +143,29 @@ export async function getSession(id: string, uid: string): Promise<Session | nul
 export const allActivities = (s: Session): Activity[] =>
   Object.values(s.sources).flatMap((state) => state?.activities ?? []);
 
+/** Marks saved AI results as out of date. They stay readable until they are generated again. */
 export function invalidateAnalysis(s: Session): void {
-  s.cache = { version: s.cache.version + 1 };
+  s.dataVersion++;
 }
 
-export type { Insights, Report };
+/**
+ * Removes everything the AI wrote from activities that were made private or disconnected: all saved
+ * results, and chat turns that cite or quote them.
+ */
+export function forgetActivities(s: Session, removed: Activity[]): void {
+  invalidateAnalysis(s);
+  s.results = {};
+  const ids = new Set(removed.map((a) => a.id));
+  const hidden = removed.map((a) => ({ ...a, private: true }));
+  s.chat = s.chat.filter(
+    ({ question, answer }) =>
+      !answer.evidenceIds.some((id) => ids.has(id)) && findLeaks(`${question}\n${answer.answer}`, hidden).length === 0,
+  );
+}
+
+const MAX_SAVED_TURNS = 100;
+
+export function addChatTurn(s: Session, turn: ChatTurn): void {
+  s.chat = [...s.chat, turn].slice(-MAX_SAVED_TURNS);
+}
+

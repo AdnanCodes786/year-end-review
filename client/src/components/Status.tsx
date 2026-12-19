@@ -53,14 +53,13 @@ export function EmptyState({ title, children, action }: { title: string; childre
   )
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle: string; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <header className="page-header">
       <div>
         <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
-      {actions && <div className="row">{actions}</div>}
     </header>
   )
 }

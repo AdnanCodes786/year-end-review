@@ -1,5 +1,5 @@
 import { useWorkspace } from '../context/workspace'
-import { formatDateRange, formatNumber, usefulWarnings } from '../format'
+import { formatDateRange, formatNumber } from '../format'
 import { useSync } from '../hooks/useSync'
 import { DateRangePicker } from './DateRangePicker'
 import { ErrorAlert, Notice, WarningList } from './Status'
@@ -35,7 +35,7 @@ export function PeriodPanel() {
               Synced {formatNumber(result.activities)} items, with {formatNumber(result.links)} links across{' '}
               {formatNumber(result.initiatives)} initiatives.
             </Notice>
-            <WarningList warnings={usefulWarnings(result.warnings)} />
+            <WarningList warnings={result.warnings} />
           </>
         )}
       </div>

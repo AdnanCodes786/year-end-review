@@ -23,7 +23,17 @@ import { buildLinks, linkId } from "./correlate/links.js";
 import { HttpError } from "./http.js";
 import { log } from "./logger.js";
 import { anonymousLimiter, failedLoginLimiter, userLimiter } from "./rateLimits.js";
-import { allActivities, invalidateAnalysis, openSession, persistSession, type Session, type SourceState } from "./session.js";
+import {
+  addChatTurn,
+  allActivities,
+  forgetActivities,
+  invalidateAnalysis,
+  openSession,
+  persistSession,
+  type ResultKind,
+  type Session,
+  type SourceState,
+} from "./session.js";
 import {
   ChatRequestSchema,
   ConnectCalendarSchema,
@@ -36,6 +46,8 @@ import {
   SOURCES,
   SetGeminiKeySchema,
   SyncSchema,
+  type Activity,
+  type ChatTurn,
   type Connection,
   type Source,
 } from "./types.js";
@@ -308,9 +320,10 @@ apiRouter.delete(
   wrap((req, res) => {
     const source = req.params.source as Source;
     if (!SOURCES.includes(source)) throw new HttpError(400, "Unknown source");
+    const removed = req.session!.sources[source]?.activities ?? [];
     delete req.session!.sources[source];
     recorrelate(req.session!);
-    invalidateAnalysis(req.session!);
+    forgetActivities(req.session!, removed);
     res.json(serializeConnections(req.session!));
   }),
 );
@@ -393,7 +406,8 @@ apiRouter.patch(
     if (!target) throw new HttpError(404, "Activity not found");
     target.private = body.private;
     recorrelate(session);
-    invalidateAnalysis(session);
+    if (body.private) forgetActivities(session, [target]);
+    else invalidateAnalysis(session);
     res.json(target);
   }),
 );
@@ -403,21 +417,22 @@ apiRouter.post(
   wrap((req, res) => {
     const session = req.session!;
     const body = PrivacyBulkSchema.parse(req.body);
-    let updated = 0;
+    const changed: Activity[] = [];
     for (const a of allActivities(session)) {
       const match =
         (body.field === "source" && a.source === body.value) ||
         (body.field === "repo" && a.meta.repo === body.value);
       if (match && a.private !== body.private) {
         a.private = body.private;
-        updated++;
+        changed.push(a);
       }
     }
-    if (updated > 0) {
+    if (changed.length > 0) {
       recorrelate(session);
-      invalidateAnalysis(session);
+      if (body.private) forgetActivities(session, changed);
+      else invalidateAnalysis(session);
     }
-    res.json({ updated });
+    res.json({ updated: changed.length });
   }),
 );
 
@@ -476,48 +491,45 @@ apiRouter.get(
   }),
 );
 
-apiRouter.post(
-  "/insights",
-  wrap(async (req, res) => {
-    const session = req.session!;
-    const refresh = req.query.refresh === "1";
-    if (!refresh && session.cache.insights) {
-      res.json(session.cache.insights);
-      return;
-    }
-    const result = await runInsights(allActivities(session), session.initiatives, sessionMetrics(session));
-    session.cache.insights = result;
-    res.json(result);
-  }),
-);
+const GENERATORS = { insights: runInsights, report: runReport, plan: runYearPlan } satisfies Record<ResultKind, unknown>;
 
-apiRouter.post(
-  "/report",
-  wrap(async (req, res) => {
-    const session = req.session!;
-    const refresh = req.query.refresh === "1";
-    if (!refresh && session.cache.report) {
-      res.json(session.cache.report);
-      return;
-    }
-    const result = await runReport(allActivities(session), session.initiatives, sessionMetrics(session));
-    session.cache.report = result;
-    res.json(result);
-  }),
-);
+async function generate(session: Session, kind: ResultKind): Promise<unknown> {
+  // Data may change while the model is writing. If activities are made private meanwhile, `session.results`
+  // is replaced, so this result lands in the discarded object and is never saved.
+  const { dataVersion, results } = session;
+  const data = await GENERATORS[kind](allActivities(session), session.initiatives, sessionMetrics(session));
+  results[kind] = { data, dataVersion };
+  return data;
+}
 
-apiRouter.post(
-  "/plan",
-  wrap(async (req, res) => {
-    const session = req.session!;
-    const refresh = req.query.refresh === "1";
-    if (!refresh && session.cache.plan) {
-      res.json(session.cache.plan);
-      return;
-    }
-    const result = await runYearPlan(allActivities(session), session.initiatives, sessionMetrics(session));
-    session.cache.plan = result;
-    res.json(result);
+const isFresh = (session: Session, kind: ResultKind): boolean =>
+  session.results[kind]?.dataVersion === session.dataVersion;
+
+for (const kind of Object.keys(GENERATORS) as ResultKind[]) {
+  // The saved result, if any. Never calls the model.
+  apiRouter.get(
+    `/${kind}`,
+    wrap((req, res) => {
+      const session = req.session!;
+      const saved = session.results[kind];
+      res.json({ data: saved?.data ?? null, stale: saved !== undefined && !isFresh(session, kind) });
+    }),
+  );
+
+  apiRouter.post(
+    `/${kind}`,
+    wrap(async (req, res) => {
+      const session = req.session!;
+      const reuse = req.query.refresh !== "1" && isFresh(session, kind);
+      res.json(reuse ? session.results[kind]!.data : await generate(session, kind));
+    }),
+  );
+}
+
+apiRouter.get(
+  "/chat",
+  wrap((req, res) => {
+    res.json(req.session!.chat);
   }),
 );
 
@@ -525,9 +537,21 @@ apiRouter.post(
   "/chat",
   wrap(async (req, res) => {
     const session = req.session!;
-    const { messages } = ChatRequestSchema.parse(req.body);
-    const answer = await runChat(messages, allActivities(session), session.initiatives, sessionMetrics(session));
-    res.json(answer);
+    const { question } = ChatRequestSchema.parse(req.body);
+    const { results } = session;
+    const answer = await runChat(question, session.chat, allActivities(session), session.initiatives, sessionMetrics(session));
+    const turn: ChatTurn = { question, answer, askedAt: new Date().toISOString() };
+    // Replaced results mean activities were made private meanwhile, and this answer may mention them.
+    if (session.results === results) addChatTurn(session, turn);
+    res.json(turn);
+  }),
+);
+
+apiRouter.delete(
+  "/chat",
+  wrap((req, res) => {
+    req.session!.chat = [];
+    res.json([]);
   }),
 );
 
@@ -537,20 +561,20 @@ apiRouter.post(
     const session = req.session!;
     const acts = allActivities(session);
     const metrics = sessionMetrics(session);
-    let report = session.cache.report as Awaited<ReturnType<typeof runReport>> | undefined;
-    if (!report) {
-      if (isGeminiConfigured()) {
-        report = await runReport(acts, session.initiatives, metrics);
-        session.cache.report = report;
-      } else {
-        // Allows testing shareable measured summary + leak check even before GEMINI_API_KEY is added
-        report = {
-          summary: "AI narrative unavailable (GEMINI_API_KEY not configured); showing measured overview only.",
-          sections: [],
-          insufficientEvidence: ["AI interpretation skipped because GEMINI_API_KEY is not configured."],
-          droppedItems: 0,
-        };
-      }
+    type ReportData = Awaited<ReturnType<typeof runReport>>;
+    let report: ReportData;
+    if (isFresh(session, "report")) {
+      report = session.results.report!.data as ReportData;
+    } else if (isGeminiConfigured()) {
+      report = (await generate(session, "report")) as ReportData;
+    } else {
+      // Allows testing shareable measured summary + leak check even before GEMINI_API_KEY is added
+      report = {
+        summary: "AI narrative unavailable (GEMINI_API_KEY not configured); showing measured overview only.",
+        sections: [],
+        insufficientEvidence: ["AI interpretation skipped because GEMINI_API_KEY is not configured."],
+        droppedItems: 0,
+      };
     }
     res.json(buildShareMarkdown(report, acts, metrics));
   }),

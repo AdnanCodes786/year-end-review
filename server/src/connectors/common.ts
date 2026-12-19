@@ -1,4 +1,4 @@
-import type { Activity, Source } from "../types.js";
+import type { Activity } from "../types.js";
 
 export interface DateRange {
   from: string; // YYYY-MM-DD inclusive
@@ -35,5 +35,3 @@ export const inRange = (iso: string, range: DateRange): boolean => {
   const day = iso.slice(0, 10);
   return day >= range.from && day <= range.to;
 };
-
-export const SOURCE_LABEL: Record<Source, string> = { github: "GitHub", jira: "Jira", calendar: "Google Calendar" };

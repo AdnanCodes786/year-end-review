@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '../api'
 import { NoActivityState } from '../components/NoActivityState'
 import { PlanPanel } from '../components/review/PlanPanel'
 import { ReportPanel } from '../components/review/ReportPanel'
@@ -14,8 +13,8 @@ type ReviewTab = 'plan' | 'report'
 export function ReviewScreen({ onNavigate }: { onNavigate: (id: ScreenId) => void }) {
   const { dataVersion, includedCount } = useWorkspace()
   const [tab, setTab] = useState<ReviewTab>('plan')
-  const plan = useGenerated(api.plan, dataVersion)
-  const report = useGenerated(api.report, dataVersion)
+  const plan = useGenerated('plan', dataVersion)
+  const report = useGenerated('report', dataVersion)
 
   return (
     <>

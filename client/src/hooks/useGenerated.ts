@@ -1,38 +1,51 @@
-import { useCallback, useState } from 'react'
-import { errorMessage } from '../api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, errorMessage } from '../api'
+import type { AiResults, ResultKind } from '../types'
 
 export interface Generated<T> {
   data: T | null
-  /** True when data was produced before the workspace data last changed. */
+  /** True when the synced data has changed since this was generated. */
   stale: boolean
+  /** True until the saved result has been looked up. */
+  loading: boolean
   running: boolean
   error: string | null
   run: () => Promise<void>
 }
 
-/** Runs a slow generation call and remembers which data version it was produced from. */
-export function useGenerated<T>(generate: () => Promise<T>, dataVersion: number): Generated<T> {
-  const [result, setResult] = useState<{ data: T; version: number } | null>(null)
+/** Loads the saved AI result of one kind and generates a new one on request. */
+export function useGenerated<K extends ResultKind>(kind: K, dataVersion: number): Generated<AiResults[K]> {
+  const [result, setResult] = useState<{ data: AiResults[K] | null; stale: boolean } | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const latestRequest = useRef(0)
+
+  useEffect(() => {
+    const request = ++latestRequest.current
+    api
+      .savedResult(kind)
+      .then((saved) => {
+        if (request === latestRequest.current) setResult(saved)
+      })
+      .catch((e: unknown) => {
+        if (request !== latestRequest.current) return
+        setResult({ data: null, stale: false })
+        setError(errorMessage(e))
+      })
+  }, [kind, dataVersion])
 
   const run = useCallback(async () => {
+    latestRequest.current++ // a lookup still in flight must not replace the new result
     setRunning(true)
     setError(null)
     try {
-      setResult({ data: await generate(), version: dataVersion })
+      setResult({ data: await api.generate(kind), stale: false })
     } catch (e) {
       setError(errorMessage(e))
     } finally {
       setRunning(false)
     }
-  }, [generate, dataVersion])
+  }, [kind])
 
-  return {
-    data: result?.data ?? null,
-    stale: result !== null && result.version !== dataVersion,
-    running,
-    error,
-    run,
-  }
+  return { data: result?.data ?? null, stale: result?.stale ?? false, loading: result === null, running, error, run }
 }

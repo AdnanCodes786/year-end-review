@@ -52,7 +52,6 @@ export function productionConfigProblems(): string[] {
 
 export const authRequired = config.authMode !== "off";
 export const isGeminiConfigured = (): boolean => config.geminiApiKey.length > 0;
-export const geminiConfigured = config.geminiApiKey.length > 0;
 
 export function setRuntimeGeminiKey(apiKey: string): void {
   config.geminiApiKey = apiKey.trim();

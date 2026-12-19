@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 
+vi.mock("../src/ai/gemini.js", async (original) => ({
+  ...(await original<typeof import("../src/ai/gemini.js")>()),
+  generateStructured: async () => ({ answer: "You shipped sign-in.", evidenceIds: ["JIRA-KAN-1"], confidence: "low", thinEvidence: false }),
+}));
+
 /** Runs only with TEST_MONGODB_URI set. Uses its own database, which is dropped at the end. */
 const uri = process.env.TEST_MONGODB_URI ?? "";
 const dbName = `engineering360_test_${Date.now()}`;
@@ -87,6 +92,36 @@ it.skipIf(!uri)("keeps integrations after logout and restart, private to their o
   app = await bootServer();
   expect(await connected(app, headers)).toEqual([]);
   expect(await read("connections")).toEqual([]);
+});
+
+it.skipIf(!uri)("keeps AI Analyst conversations after a restart, encrypted and private to their owner", async () => {
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("/myself")
+      ? Response.json({ accountId: "me", displayName: "Dev" })
+      : Response.json({
+          isLast: true,
+          issues: [{ key: "KAN-1", fields: { summary: "Email sign-in", created: "2026-03-01T00:00:00.000Z", status: { name: "Done" } } }],
+        }),
+  );
+  let app = await bootServer();
+  const signup = await request(app).post("/api/auth/signup").send({ name: "Chat", email: "chat@example.com", password: "a-long-password" });
+  const headers = await open(app, signup.body.token);
+  await request(app).post("/api/connect/jira").set(headers).send({ siteUrl: "https://demo.atlassian.net", email: "d@example.com", apiToken: "super-secret-token" });
+  const asked = await request(app).post("/api/chat").set(headers).send({ question: "What did I ship this year?" });
+  expect(asked.status).toBe(200);
+
+  app = await bootServer();
+  expect((await request(app).get("/api/chat").set(headers)).body).toEqual([asked.body]);
+
+  const other = await request(app).post("/api/auth/signup").send({ name: "Other", email: "other2@example.com", password: "another-password" });
+  expect((await request(app).get("/api/chat").set(await open(app, other.body.token))).body).toEqual([]);
+
+  const doc = await mongoose.connection.db!.collection<{ _id: string; state: { value(): Uint8Array } }>("sessions").findOne({ _id: headers["x-session-id"] });
+  expect(Buffer.from(doc!.state.value()).toString("latin1")).not.toContain("What did I ship");
+
+  await request(app).delete("/api/chat").set(headers);
+  app = await bootServer();
+  expect((await request(app).get("/api/chat").set(headers)).body).toEqual([]);
 });
 
 it.skipIf(!uri)("never shares demo workspaces between visitors", async () => {

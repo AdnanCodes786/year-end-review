@@ -34,7 +34,8 @@ function LinkRow({ link }: { link: Link }) {
     <li className={`link-row ${link.status === 'rejected' ? 'is-rejected' : ''}`}>
       <div>
         <p>
-          <strong>{titleOf(link.from)}</strong> <span aria-label="is linked to">→</span> <strong>{titleOf(link.to)}</strong>
+          <strong>{titleOf(link.from)}</strong> <span aria-hidden="true">→</span>
+          <span className="visually-hidden"> is linked to </span> <strong>{titleOf(link.to)}</strong>
         </p>
         <p className="row small">
           <span className="tag">{STATUS_LABEL[link.status]}</span>

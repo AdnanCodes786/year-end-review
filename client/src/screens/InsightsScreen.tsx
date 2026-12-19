@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '../api'
 import { FindingList, InsufficientEvidence } from '../components/FindingCard'
 import { GenerationPanel } from '../components/GenerationPanel'
 import { NoActivityState } from '../components/NoActivityState'
@@ -20,7 +19,7 @@ const DIMENSIONS: { id: DimensionKey; label: string }[] = [
 
 export function InsightsScreen({ onNavigate }: { onNavigate: (id: ScreenId) => void }) {
   const { dataVersion, includedCount } = useWorkspace()
-  const insights = useGenerated(api.insights, dataVersion)
+  const insights = useGenerated('insights', dataVersion)
   const [tab, setTab] = useState<DimensionKey>('contribution')
   const dimension = insights.data?.dimensions.find((d) => d.key === tab)
 

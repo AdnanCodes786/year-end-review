@@ -19,6 +19,8 @@ interface ConnectionCardProps {
   children: ReactNode
 }
 
+const focusFirstField = (form: HTMLDivElement | null) => form?.querySelector<HTMLElement>('button, input')?.focus()
+
 /** One source: what it reads on the left, its current state or connect form on the right. */
 export function ConnectionCard({ source, connection, reads, warnings, startOpen = false, children }: ConnectionCardProps) {
   const { reload, loading } = useWorkspace()
@@ -62,8 +64,10 @@ export function ConnectionCard({ source, connection, reads, warnings, startOpen 
     return (
       <>
         <p className="muted">Not connected</p>
-        {open ? (
+        {open && startOpen ? (
           children
+        ) : open ? (
+          <div ref={focusFirstField}>{children}</div>
         ) : (
           <button type="button" className="btn" onClick={() => setOpen(true)}>
             Connect {label}

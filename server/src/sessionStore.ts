@@ -5,10 +5,10 @@ import { SOURCES } from "./types.js";
 import { seal, unseal } from "./vault.js";
 
 /** Raise this when the shape of AI results changes, so results saved in the old shape are not reused. */
-const AI_RESULT_VERSION = 2;
+const AI_RESULT_VERSION = 3;
 
 /** The parts of a session stored encrypted in `sessions.state`. */
-interface SavedState extends Pick<Session, "links" | "initiatives" | "cache"> {
+interface SavedState extends Pick<Session, "links" | "initiatives" | "dataVersion" | "results" | "chat"> {
   aiVersion?: number;
   decisions: [string, "confirmed" | "rejected" | "manual"][];
   initiativeNames: [string, { title: string; summary: string }][];
@@ -22,7 +22,9 @@ export async function saveSession(s: Session): Promise<void> {
   const state: SavedState = {
     links: s.links,
     initiatives: s.initiatives,
-    cache: s.cache,
+    dataVersion: s.dataVersion,
+    results: s.results,
+    chat: s.chat,
     aiVersion: AI_RESULT_VERSION,
     decisions: [...s.decisions],
     initiativeNames: [...s.initiativeNames],
@@ -76,7 +78,7 @@ export async function loadSession(uid: string): Promise<Session | null> {
     sources,
     ...(doc.range ? { range: { from: doc.range.from, to: doc.range.to } } : {}),
     ...state,
-    ...(aiVersion === AI_RESULT_VERSION ? {} : { cache: { version: state.cache.version + 1 } }),
+    ...(aiVersion === AI_RESULT_VERSION ? {} : { dataVersion: 0, results: {}, chat: [] }),
     decisions: new Map(decisions),
     initiativeNames: new Map(initiativeNames),
   };

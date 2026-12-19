@@ -1,4 +1,4 @@
-import { type InferSchemaType, Schema, model } from "mongoose";
+import { Schema, model } from "mongoose";
 
 /** A local account. Passwords are only ever stored as a salted scrypt hash. */
 const userSchema = new Schema(
@@ -13,5 +13,4 @@ const userSchema = new Schema(
   { timestamps: true, versionKey: false },
 );
 
-export type UserDoc = InferSchemaType<typeof userSchema>;
 export const UserModel = model("User", userSchema);

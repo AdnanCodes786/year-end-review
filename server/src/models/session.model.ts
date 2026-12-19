@@ -1,4 +1,4 @@
-import { type InferSchemaType, Schema, model } from "mongoose";
+import { Schema, model } from "mongoose";
 
 /**
  * A user's workspace. Each user has exactly one, so signing in again reopens it.
@@ -20,5 +20,4 @@ const sessionSchema = new Schema(
 
 sessionSchema.virtual("connections", { ref: "Connection", localField: "_id", foreignField: "sessionId" });
 
-export type SessionDoc = InferSchemaType<typeof sessionSchema>;
 export const SessionModel = model("Session", sessionSchema);

@@ -70,7 +70,9 @@ export function buildLinks(
             reason: `References Jira ticket ${ref}`,
           });
         }
-        mentionsByKey.set(ref, [...(mentionsByKey.get(ref) ?? []), a]);
+        const mentions = mentionsByKey.get(ref);
+        if (mentions) mentions.push(a);
+        else mentionsByKey.set(ref, [a]);
       } else if (ref.startsWith("https://github.com/")) {
         const pr = byPrUrl.get(ref);
         if (pr) {
@@ -97,23 +99,20 @@ export function buildLinks(
   }
 
   // 2. Heuristic cross-source time-window + shared technical vocabulary
-  const tokenCache = new Map(active.map((a) => [a.id, tokensOf(a)]));
-  for (let i = 0; i < active.length; i++) {
-    const a = active[i]!;
-    const tA = Date.parse(a.ts);
-    const wordsA = tokenCache.get(a.id)!;
-    if (wordsA.size < 2 || Number.isNaN(tA)) continue;
-
-    for (let j = i + 1; j < active.length; j++) {
-      const b = active[j]!;
-      if (a.source === b.source) continue;
-      const id = linkId(a.id, b.id);
-      if (map.has(id)) continue;
-      const tB = Date.parse(b.ts);
-      if (Number.isNaN(tB) || Math.abs(tA - tB) > HEURISTIC_WINDOW_DAYS * DAY_MS) continue;
-      const wordsB = tokenCache.get(b.id)!;
-      const shared = [...wordsA].filter((w) => wordsB.has(w));
+  const candidates = active
+    .map((a) => ({ a, source: a.source, time: Date.parse(a.ts), words: tokensOf(a) }))
+    .filter(({ time, words }) => words.size >= 2 && !Number.isNaN(time));
+  for (let i = 0; i < candidates.length; i++) {
+    const { a, source, time, words } = candidates[i]!;
+    for (let j = i + 1; j < candidates.length; j++) {
+      const other = candidates[j]!;
+      // Cheapest checks first: these two rule out almost every pair
+      if (Math.abs(time - other.time) > HEURISTIC_WINDOW_DAYS * DAY_MS || source === other.source) continue;
+      const { a: b, words: otherWords } = other;
+      const shared: string[] = [];
+      for (const word of words) if (otherWords.has(word)) shared.push(word);
       if (shared.length >= 3 || (shared.length >= 2 && shared.some((w) => w.length >= 7))) {
+        if (map.has(linkId(a.id, b.id))) continue;
         upsert(a.id, b.id, {
           basis: "time_window",
           confidence: "medium",

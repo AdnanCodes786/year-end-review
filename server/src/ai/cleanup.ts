@@ -25,13 +25,12 @@ export function cleanText(text: string, activities: Activity[]): string {
     .trim();
 }
 
-const numbersIn = (text: string): string[] =>
+export const numbersIn = (text: string): string[] =>
   (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/^0+(?=\d)/, ""));
 
 /** Numbers above 10 that appear nowhere in the data the model was given, so it must have made them up. */
 export function inventedNumbers(text: string, ctx: AiContext): string[] {
-  const known = new Set(numbersIn(ctx.text));
-  return numbersIn(text).filter((n) => Number(n) > 10 && !known.has(n));
+  return numbersIn(text).filter((n) => Number(n) > 10 && !ctx.numbers.has(n));
 }
 
 /** Cleans a finding's text. A finding with an invented number is dropped (null). */

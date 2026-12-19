@@ -19,8 +19,8 @@ function Goal({ goal }: { goal: YearPlanGoal }) {
         </div>
         <p>{goal.rationale}</p>
         <ul className="steps">
-          {goal.concreteSteps.map((step) => (
-            <li key={step}>{step}</li>
+          {goal.concreteSteps.map((step, index) => (
+            <li key={index}>{step}</li>
           ))}
         </ul>
       </div>
@@ -59,8 +59,8 @@ function WorkList({ items, emptyText }: { items: WorkItem[]; emptyText: string }
   if (items.length === 0) return <p className="muted">{emptyText}</p>
   return (
     <div>
-      {items.map((item) => (
-        <article key={item.title} className="claim">
+      {items.map((item, index) => (
+        <article key={index} className="claim">
           <div className="claim-body">
             <h3>{item.title}</h3>
             <p>{item.text}</p>
@@ -141,8 +141,8 @@ function Plan({ plan }: { plan: YearPlanResult }) {
         <h2 id="mistakes-title">Mistakes and how to improve</h2>
         {plan.mistakes.length > 0 ? (
           <div>
-            {plan.mistakes.map((mistake) => (
-              <MistakeCard key={mistake.title} mistake={mistake} />
+            {plan.mistakes.map((mistake, index) => (
+              <MistakeCard key={index} mistake={mistake} />
             ))}
           </div>
         ) : (
@@ -153,8 +153,8 @@ function Plan({ plan }: { plan: YearPlanResult }) {
       <section className="section" aria-labelledby="roadmap-title">
         <h2 id="roadmap-title">Plan for next year</h2>
         <div>
-          {plan.quarterlyRoadmap.map((goal) => (
-            <Goal key={`${goal.quarter}-${goal.title}`} goal={goal} />
+          {plan.quarterlyRoadmap.map((goal, index) => (
+            <Goal key={index} goal={goal} />
           ))}
         </div>
       </section>

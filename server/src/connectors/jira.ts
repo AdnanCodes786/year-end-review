@@ -34,6 +34,7 @@ export async function connectJira(input: {
   const auth = `Basic ${Buffer.from(`${input.email}:${input.apiToken}`).toString("base64")}`;
   const me = await fetchJson<{ accountId: string; displayName: string }>(`${baseUrl}/rest/api/3/myself`, {
     headers: { Authorization: auth, Accept: "application/json" },
+    redirect: "error", // a redirect could lead away from the checked host
   });
   return { baseUrl, auth, accountId: me.accountId, label: `${new URL(baseUrl).host} (${me.displayName})` };
 }
@@ -98,6 +99,7 @@ export async function fetchJira(creds: JiraCreds, range: DateRange): Promise<Fet
     if (pageToken) params.set("nextPageToken", pageToken);
     const data = await fetchJson<SearchResponse>(`${creds.baseUrl}/rest/api/3/search/jql?${params}`, {
       headers: { Authorization: creds.auth, Accept: "application/json" },
+      redirect: "error",
     });
     issues.push(...data.issues);
     pageToken = data.nextPageToken;

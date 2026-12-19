@@ -48,11 +48,6 @@ export function formatMonth(month: string): string {
   return monthFormat.format(new Date(year, m - 1, 1))
 }
 
-export function toDateInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 export function yearRange(year: number): DateRange {
   return { from: `${year}-01-01`, to: `${year}-12-31` }
 }
@@ -61,7 +56,7 @@ export function currentYear(): number {
   return new Date().getFullYear()
 }
 
-export function metaString(activity: Activity, key: string): string | null {
+function metaString(activity: Activity, key: string): string | null {
   const value = activity.meta[key]
   return typeof value === 'string' && value ? value : null
 }
@@ -69,14 +64,6 @@ export function metaString(activity: Activity, key: string): string | null {
 /** The repository an activity belongs to, used for bulk privacy. */
 export function repoOf(activity: Activity): string | null {
   return activity.source === 'github' ? metaString(activity, 'repo') : null
-}
-
-/**
- * Drops the server's note that only calendar metadata is read. The app also reads the start of
- * each event description, and the Calendar section on the Integrations screen says so.
- */
-export function usefulWarnings(warnings: string[]): string[] {
-  return warnings.filter((w) => !w.startsWith('Calendar: only meeting metadata'))
 }
 
 export function downloadText(filename: string, text: string): void {

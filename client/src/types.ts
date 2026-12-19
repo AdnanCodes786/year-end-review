@@ -103,11 +103,6 @@ export interface ReportResult {
   droppedItems: number
 }
 
-export interface ChatMessage {
-  role: 'user' | 'assistant'
-  content: string
-}
-
 export interface ChatAnswer {
   answer: string
   evidenceIds: string[]
@@ -193,6 +188,21 @@ export interface YearPlanResult {
   quarterlyRoadmap: YearPlanGoal[]
   insufficientEvidence: string[]
   droppedItems: number
+}
+
+export interface AiResults {
+  insights: InsightsResult
+  report: ReportResult
+  plan: YearPlanResult
+}
+
+export type ResultKind = keyof AiResults
+
+/** One saved question and its answer. */
+export interface ChatTurn {
+  question: string
+  answer: ChatAnswer
+  askedAt: string
 }
 
 export interface ShareResult {

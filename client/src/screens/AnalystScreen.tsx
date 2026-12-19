@@ -7,16 +7,18 @@ import { NoActivityState } from '../components/NoActivityState'
 import { ErrorAlert, LoadingStatus, Notice } from '../components/Status'
 import { useWorkspace } from '../context/workspace'
 import type { ScreenId } from '../screens'
-import type { ChatAnswer, ChatMessage } from '../types'
+import type { ChatAnswer, ChatTurn } from '../types'
 
 const CHALLENGE =
   'Challenge your previous answer: what evidence might contradict it, what are you assuming, and how sure are you really?'
 
-const MAX_HISTORY = 29
-
-interface Turn {
-  message: ChatMessage
-  answer?: ChatAnswer
+function Question({ text }: { text: string }) {
+  return (
+    <p className="turn-question">
+      <span className="visually-hidden">You asked: </span>
+      {text}
+    </p>
+  )
 }
 
 function Answer({ answer, onChallenge }: { answer: ChatAnswer; onChallenge?: () => void }) {
@@ -42,17 +44,34 @@ function Answer({ answer, onChallenge }: { answer: ChatAnswer; onChallenge?: () 
 
 export function AnalystScreen({ onNavigate }: { onNavigate: (id: ScreenId) => void }) {
   const { includedCount } = useWorkspace()
-  const [turns, setTurns] = useState<Turn[]>([])
+  const [turns, setTurns] = useState<ChatTurn[]>([])
+  /** The question being answered, or the one that failed and can be retried. */
+  const [pending, setPending] = useState<string | null>(null)
+  const [restoring, setRestoring] = useState(true)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const latestQuestion = useRef<HTMLLIElement>(null)
 
-  const ask = async (history: Turn[]) => {
+  useEffect(() => {
+    let cancelled = false
+    api
+      .chatHistory()
+      .then((saved) => !cancelled && setTurns(saved))
+      .catch((e: unknown) => !cancelled && setError(errorMessage(e)))
+      .finally(() => !cancelled && setRestoring(false))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const send = async (question: string) => {
+    setPending(question)
     setLoading(true)
     setError(null)
     try {
-      const answer = await api.chat(history.slice(-MAX_HISTORY).map((t) => t.message))
-      setTurns([...history, { message: { role: 'assistant', content: answer.answer }, answer }])
+      const turn = await api.ask(question)
+      setTurns((list) => [...list, turn])
+      setPending(null)
     } catch (e) {
       setError(errorMessage(e))
     } finally {
@@ -60,60 +79,73 @@ export function AnalystScreen({ onNavigate }: { onNavigate: (id: ScreenId) => vo
     }
   }
 
-  const send = (content: string) => {
-    const history: Turn[] = [...turns, { message: { role: 'user', content } }]
-    setTurns(history)
-    void ask(history)
+  const clear = async () => {
+    if (!window.confirm('Delete this conversation? This cannot be undone.')) return
+    try {
+      setTurns(await api.clearChat())
+      setPending(null)
+      setError(null)
+    } catch (e) {
+      setError(errorMessage(e))
+    }
   }
 
   // Start reading at the question, not at the end of a long answer.
   useEffect(() => {
-    if (turns.length > 0) latestQuestion.current?.scrollIntoView({ block: 'start' })
-  }, [turns])
+    latestQuestion.current?.scrollIntoView({ block: 'start' })
+  }, [turns, pending])
 
   const lastIndex = turns.length - 1
-  const lastQuestionIndex = turns.findLastIndex((t) => t.message.role === 'user')
+  const empty = turns.length === 0 && pending === null
+  const onAsk = (question: string) => void send(question)
+
+  if (restoring) return <LoadingStatus label="Loading your conversation…" />
 
   return (
     <div className="analyst">
-      {turns.length === 0 ? (
+      {empty ? (
         <header className="analyst-intro">
           <h1>What do you want to know about your year?</h1>
           <p>Ask in plain words. Every answer lists the activity it relies on and how strong that evidence is.</p>
         </header>
       ) : (
-        <h1>AI Analyst</h1>
+        <div className="section-head">
+          <h1>AI Analyst</h1>
+          <button type="button" className="btn btn-small" onClick={() => void clear()} disabled={loading}>
+            Delete conversation
+          </button>
+        </div>
       )}
 
-      {includedCount === 0 && turns.length === 0 ? (
+      {empty && error && <ErrorAlert message={error} />}
+      {includedCount === 0 && empty ? (
         <NoActivityState purpose="ask about your work" onNavigate={onNavigate} />
-      ) : turns.length === 0 ? (
+      ) : empty ? (
         <>
-          <AskForm onAsk={send} busy={loading} />
-          <StarterQuestions onAsk={send} />
+          <AskForm onAsk={onAsk} busy={loading} />
+          <StarterQuestions onAsk={onAsk} />
         </>
       ) : (
         <>
           <ol className="conversation" aria-label="Conversation">
             {turns.map((turn, index) => (
-              <li key={index} className="turn" ref={index === lastQuestionIndex ? latestQuestion : undefined}>
-                {turn.answer ? (
-                  <Answer
-                    answer={turn.answer}
-                    onChallenge={index === lastIndex && !loading ? () => send(CHALLENGE) : undefined}
-                  />
-                ) : (
-                  <p className="turn-question">
-                    <span className="visually-hidden">You asked: </span>
-                    {turn.message.content}
-                  </p>
-                )}
+              <li key={turn.askedAt} className="turn" ref={index === lastIndex && pending === null ? latestQuestion : undefined}>
+                <Question text={turn.question} />
+                <Answer
+                  answer={turn.answer}
+                  onChallenge={index === lastIndex && !loading ? () => onAsk(CHALLENGE) : undefined}
+                />
               </li>
             ))}
+            {pending !== null && (
+              <li className="turn" ref={latestQuestion}>
+                <Question text={pending} />
+              </li>
+            )}
           </ol>
           {loading && <LoadingStatus label="Reading your activity…" />}
-          {error && <ErrorAlert message={error} onRetry={() => void ask(turns)} />}
-          <AskForm onAsk={send} busy={loading} docked />
+          {error && <ErrorAlert message={error} onRetry={pending === null ? undefined : () => onAsk(pending)} />}
+          <AskForm onAsk={onAsk} busy={loading} docked />
         </>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { type InferSchemaType, Schema, model } from "mongoose";
+import { Schema, model } from "mongoose";
 import { SOURCES } from "../types.js";
 
 /**
@@ -22,5 +22,4 @@ const connectionSchema = new Schema(
 // A session can hold each source only once
 connectionSchema.index({ sessionId: 1, source: 1 }, { unique: true });
 
-export type ConnectionDoc = InferSchemaType<typeof connectionSchema>;
 export const ConnectionModel = model("Connection", connectionSchema);

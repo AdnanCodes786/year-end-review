@@ -11,6 +11,14 @@ const normalize = (s: string): string => s.toLowerCase().replace(/\s+/g, " ").tr
  */
 export function findLeaks(output: string, activities: Activity[]): Activity[] {
   const haystack = normalize(output);
+  /** Finds the whole ID, so that a private #1 is not found inside #12. */
+  const containsId = (id: string): boolean => {
+    const text = id.toLowerCase();
+    for (let at = haystack.indexOf(text); at !== -1; at = haystack.indexOf(text, at + 1)) {
+      if (!/[a-z0-9]/.test(haystack[at + text.length] ?? "")) return true;
+    }
+    return false;
+  };
   const appears = (text: string): boolean => {
     const t = normalize(text);
     if (t.length === 0) return false;
@@ -22,5 +30,5 @@ export function findLeaks(output: string, activities: Activity[]): Activity[] {
   };
   return activities
     .filter((a) => a.private)
-    .filter((a) => haystack.includes(a.id.toLowerCase()) || appears(a.title) || appears(a.body));
+    .filter((a) => containsId(a.id) || appears(a.title) || appears(a.body));
 }

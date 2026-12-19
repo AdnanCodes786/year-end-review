@@ -23,6 +23,7 @@ export function redact(input: string): string {
     .replace(/\b(mongodb(?:\+srv)?:\/\/)[^\s/]+@/g, "$1[REDACTED]@")
     .replace(/\bgithub_pat_[A-Za-z0-9_]+\b/g, "github_pat_[REDACTED]")
     .replace(/\bgh[pousr]_[A-Za-z0-9_]+\b/g, "gh_[REDACTED]")
+    .replace(/\bATATT[A-Za-z0-9_=-]+/g, "ATATT[REDACTED]")
     .replace(/\bAIza[A-Za-z0-9_-]{20,}\b/g, "AIza[REDACTED]")
     .replace(/\bya29\.[A-Za-z0-9._-]+\b/g, "ya29.[REDACTED]")
     .replace(/\be360\.[A-Za-z0-9._-]+\b/g, "e360.[REDACTED]")
