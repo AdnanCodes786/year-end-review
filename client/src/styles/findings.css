@@ -1,0 +1,137 @@
+/*
+ * A claim: what the AI says on the left, what it rests on in the margin at right.
+ * Used by insights, plan goals, review sections and analyst answers.
+ */
+.claim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17.5rem;
+  gap: var(--space-4) var(--space-7);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.claim:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.claim-body,
+.claim-margin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.claim-body p {
+  max-width: 68ch;
+  overflow-wrap: anywhere;
+}
+
+.claim-margin {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--line);
+}
+
+.claim-margin h4 {
+  font-size: var(--text-s);
+}
+
+.caveat {
+  color: var(--ink-2);
+}
+
+.caveat strong {
+  color: var(--ink);
+}
+
+.bullets {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.lead {
+  max-width: 68ch;
+  font-size: var(--text-l);
+  line-height: 1.6;
+}
+
+.headline {
+  max-width: 32ch;
+  font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem);
+  font-weight: 700;
+  font-stretch: 110%;
+  line-height: 1.15;
+}
+
+/* Quarterly roadmap */
+.goal {
+  grid-template-columns: 4.5rem minmax(0, 1fr) 17.5rem;
+  column-gap: var(--space-5);
+}
+
+.goal-quarter {
+  font-size: 2.25rem;
+  font-weight: 700;
+  font-stretch: 110%;
+  line-height: 1;
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.steps li {
+  position: relative;
+  max-width: 66ch;
+  padding-left: 1.75rem;
+}
+
+.steps li::before {
+  content: '';
+  position: absolute;
+  top: 0.3125rem;
+  left: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1.5px solid var(--line-control);
+  border-radius: 3px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-6) var(--space-7);
+}
+
+.notes li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.notes li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.markdown-preview {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 72rem) {
+  .claim,
+  .goal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .claim-margin {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

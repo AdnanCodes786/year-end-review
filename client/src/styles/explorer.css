@@ -1,0 +1,139 @@
+.toolbar {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--space-3) var(--space-4);
+}
+
+.bulk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.bulk .alert,
+.add-link .alert {
+  grid-column: 1 / -1;
+}
+
+/* Activity rows */
+.activity {
+  display: grid;
+  grid-template-columns: 6.5rem 9.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.activity:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.activity time {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.activity-main {
+  display: grid;
+  justify-items: start;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.activity-title {
+  font-weight: 550;
+}
+
+.is-private .activity-title {
+  color: var(--ink-2);
+}
+
+/* Initiatives */
+.initiative {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-4) var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.initiative > .btn {
+  justify-self: start;
+}
+
+.inspector {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface-sunken);
+}
+
+.link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3) var(--space-5);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.link-row > div:first-child {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.link-row.is-rejected p:first-child {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+.add-link {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 48rem) {
+  .toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toolbar label:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .bulk,
+  .add-link,
+  .link-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .activity {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .activity time {
+    order: 1;
+    text-align: right;
+  }
+
+  .activity-main {
+    grid-column: 1 / -1;
+    order: 2;
+  }
+
+  .activity .checkbox {
+    order: 3;
+  }
+}

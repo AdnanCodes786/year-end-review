@@ -1,0 +1,83 @@
+import { ConnectionModel } from "./models/connection.model.js";
+import { SessionModel } from "./models/session.model.js";
+import type { Session, SourceState } from "./session.js";
+import { SOURCES } from "./types.js";
+import { seal, unseal } from "./vault.js";
+
+/** Raise this when the shape of AI results changes, so results saved in the old shape are not reused. */
+const AI_RESULT_VERSION = 2;
+
+/** The parts of a session stored encrypted in `sessions.state`. */
+interface SavedState extends Pick<Session, "links" | "initiatives" | "cache"> {
+  aiVersion?: number;
+  decisions: [string, "confirmed" | "rejected" | "manual"][];
+  initiativeNames: [string, { title: string; summary: string }][];
+}
+
+/** The parts of a source stored encrypted in `connections.secret`. */
+type SavedSecret = Pick<SourceState, "creds" | "activities">;
+
+/** Writes the session and its connections, each linked to the user. */
+export async function saveSession(s: Session): Promise<void> {
+  const state: SavedState = {
+    links: s.links,
+    initiatives: s.initiatives,
+    cache: s.cache,
+    aiVersion: AI_RESULT_VERSION,
+    decisions: [...s.decisions],
+    initiativeNames: [...s.initiativeNames],
+  };
+  await SessionModel.updateOne(
+    { _id: s.id, userId: s.uid },
+    { $set: { range: s.range ?? null, state: seal(s.uid, state), lastActiveAt: new Date(s.touchedAt) } },
+    { upsert: true },
+  );
+
+  await ConnectionModel.bulkWrite(
+    SOURCES.map((source) => {
+      const filter = { sessionId: s.id, source };
+      const src = s.sources[source];
+      if (!src) return { deleteOne: { filter } }; // disconnected: its token must not stay in the database
+      const secret: SavedSecret = { creds: src.creds, activities: src.activities };
+      const $set = {
+        userId: s.uid,
+        label: src.label,
+        isSample: src.isSample,
+        activityCount: src.activities.length,
+        lastError: src.error ?? null,
+        secret: seal(s.uid, secret),
+      };
+      return { updateOne: { filter, update: { $set }, upsert: true } };
+    }),
+  );
+}
+
+/** Loads the user's session with its connections. Throws if the data can't be decrypted. */
+export async function loadSession(uid: string): Promise<Session | null> {
+  const doc = await SessionModel.findOne({ userId: uid });
+  if (!doc) return null;
+  const connections = await ConnectionModel.find({ sessionId: doc._id, userId: uid });
+  const { decisions, initiativeNames, aiVersion, ...state } = unseal<SavedState>(uid, doc.state);
+
+  const sources: Session["sources"] = {};
+  for (const c of connections) {
+    sources[c.source] = {
+      label: c.label,
+      isSample: c.isSample,
+      ...(c.lastError ? { error: c.lastError } : {}),
+      ...unseal<SavedSecret>(uid, c.secret),
+    };
+  }
+  return {
+    id: doc._id,
+    uid,
+    createdAt: doc.createdAt.getTime(),
+    touchedAt: Date.now(),
+    sources,
+    ...(doc.range ? { range: { from: doc.range.from, to: doc.range.to } } : {}),
+    ...state,
+    ...(aiVersion === AI_RESULT_VERSION ? {} : { cache: { version: state.cache.version + 1 } }),
+    decisions: new Map(decisions),
+    initiativeNames: new Map(initiativeNames),
+  };
+}

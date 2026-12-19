@@ -1,0 +1,301 @@
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--surface-sunken);
+}
+
+.btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.btn:disabled {
+  border-color: var(--line);
+  background: var(--surface-hover);
+  color: var(--ink-2);
+}
+
+.btn-small {
+  min-height: var(--control-s);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-s);
+}
+
+.btn-text {
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-control);
+  text-underline-offset: 0.2em;
+}
+
+.btn-text:hover:not(:disabled) {
+  text-decoration-color: currentcolor;
+}
+
+/* Fields */
+label {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--control);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-m);
+  font-weight: 400;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--ink);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: var(--accent);
+  border-radius: var(--radius);
+  outline-offset: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #6b6b64;
+  opacity: 1;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type='checkbox'] {
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.form > .btn {
+  justify-self: start;
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-s);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tab {
+  flex: none;
+  min-height: var(--control);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Tags. Provenance is carried by form: solid means measured, dashed means AI. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.tag-measured {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.tag-ai {
+  border: 1px dashed var(--ink);
+}
+
+.tag-sample,
+.tag-private {
+  border-color: transparent;
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.source-label,
+.confidence {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+
+.source-dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--tone, var(--line-control));
+}
+
+.source-github {
+  --tone: var(--github);
+}
+
+.source-jira {
+  --tone: var(--jira);
+}
+
+.source-calendar {
+  --tone: var(--calendar);
+}
+
+.confidence-bars {
+  display: inline-flex;
+  align-items: end;
+  gap: 2px;
+}
+
+.confidence-bars i {
+  width: 4px;
+  height: 6px;
+  box-shadow: inset 0 0 0 1px var(--line-control);
+}
+
+.confidence-bars i:nth-child(2) {
+  height: 9px;
+}
+
+.confidence-bars i:nth-child(3) {
+  height: 12px;
+}
+
+.confidence-bars .on {
+  background: currentcolor;
+  box-shadow: none;
+}
+
+.confidence-thin {
+  color: var(--warn);
+}
+
+/* Evidence chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chips li {
+  max-width: 100%;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  max-width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font: 0.8125rem / 1.4 var(--mono);
+  text-decoration: none;
+}
+
+a.chip {
+  border-color: var(--line-control);
+}
+
+a.chip:hover {
+  border-color: var(--ink);
+  background: var(--surface-hover);
+}
+
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-missing {
+  border-style: dashed;
+  color: var(--ink-2);
+}

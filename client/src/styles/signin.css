@@ -1,0 +1,168 @@
+.signin {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.signin-intro {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-6);
+  padding: var(--space-6) clamp(1.5rem, 5vw, 5rem) var(--space-7);
+  background: var(--surface-sunken);
+}
+
+.signin-pitch {
+  display: grid;
+  align-content: center;
+  gap: var(--space-5);
+  max-width: 36rem;
+}
+
+.signin-pitch h1 {
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.signin-pitch > p {
+  max-width: 48ch;
+  color: var(--ink-2);
+  font-size: var(--text-l);
+}
+
+/* Example of one linked initiative: ticket, meeting, pull request */
+.signin-example {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.trail li {
+  position: relative;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0 0 var(--space-5) var(--space-6);
+}
+
+.trail li::before {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.trail li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.5rem;
+  bottom: 0;
+  left: calc(0.5rem - 1px);
+  width: 2px;
+  background: var(--line-control);
+}
+
+.trail li:last-child {
+  padding-bottom: 0;
+}
+
+.signin-panel {
+  display: grid;
+  place-content: center;
+  grid-template-columns: minmax(0, 25rem);
+  padding: var(--space-6) var(--gutter);
+}
+
+.signin-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.signin-form .btn {
+  width: 100%;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface-hover);
+}
+
+.segmented button {
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line-control);
+  color: var(--ink);
+}
+
+.field {
+  position: relative;
+}
+
+.field .btn-text {
+  position: absolute;
+  top: -0.25rem;
+  right: 0;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+@media (max-width: 60rem) {
+  .signin {
+    grid-template: auto 1fr / minmax(0, 1fr);
+  }
+
+  .signin-intro {
+    gap: var(--space-5);
+    padding: var(--space-4) var(--gutter) var(--space-5);
+  }
+
+  .signin-pitch {
+    gap: var(--space-2);
+  }
+
+  .signin-pitch h1 {
+    font-size: 1.75rem;
+  }
+
+  .signin-pitch > p {
+    font-size: var(--text-m);
+  }
+
+  .signin-example {
+    display: none;
+  }
+
+  .signin-panel {
+    align-content: start;
+  }
+}

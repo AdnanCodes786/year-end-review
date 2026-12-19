@@ -1,0 +1,221 @@
+/* Measured totals, one column per source */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--space-6) var(--space-7);
+}
+
+.total {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.total-figure {
+  display: grid;
+}
+
+.total-figure strong {
+  font-size: var(--text-figure);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.total dl {
+  width: 100%;
+}
+
+.total dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.total dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Monthly chart */
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.chart-scroll {
+  overflow-x: auto;
+}
+
+.chart svg {
+  display: block;
+}
+
+.chart-grid {
+  stroke: var(--line);
+}
+
+.chart-base {
+  stroke: var(--line-control);
+}
+
+.chart-label {
+  fill: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-bar {
+  fill: var(--tone);
+}
+
+.chart-band {
+  fill: transparent;
+}
+
+.chart-band.is-active {
+  fill: var(--surface-hover);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-5);
+}
+
+.legend b {
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table summary {
+  width: fit-content;
+  font-size: var(--text-s);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-table table {
+  width: 100%;
+  max-width: 34rem;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table :is(th, td) {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.data-table :is(th, td):first-child {
+  text-align: left;
+}
+
+/* Initiative tracks: when linked work happened, on a shared time axis */
+.track-row {
+  display: grid;
+  grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.track-axis {
+  padding-block: 0 var(--space-1);
+  border-top: 0;
+}
+
+.track-months {
+  position: relative;
+  grid-column: 2;
+  height: 1.25rem;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.track-months span {
+  position: absolute;
+}
+
+.track {
+  position: relative;
+  height: 1.75rem;
+}
+
+.track-tick {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.track-span {
+  position: absolute;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: var(--ink);
+}
+
+.track-dot {
+  position: absolute;
+  top: calc(50% - 0.4375rem);
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-left: -0.4375rem;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+/* Project bars */
+.bars {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-5);
+}
+
+.bars .source-label {
+  overflow-wrap: anywhere;
+}
+
+.bar-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bar-fill {
+  height: 0.875rem;
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: var(--tone);
+}
+
+.bar-cell b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 48rem) {
+  .track-row,
+  .bars li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .track-months {
+    grid-column: 1;
+  }
+}
