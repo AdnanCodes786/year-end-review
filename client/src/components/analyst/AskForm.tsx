@@ -37,7 +37,7 @@ export function AskForm({ onAsk, busy, docked = false }: AskFormProps) {
               submit()
             }
           }}
-          placeholder={docked ? 'Ask a follow-up, or disagree with an answer' : 'Which months drained me most, and why?'}
+          placeholder={docked ? 'Ask a follow-up, or disagree with an answer' : 'Which work had the most impact, and why?'}
         />
         <div className="ask-foot">
           <span className="muted small">

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { Generated } from '../hooks/useGenerated'
-import { CorrectionList } from './Corrections'
 import { GenerationProgress } from './GenerationProgress'
 import { ErrorAlert, LoadingStatus, Notice } from './Status'
 
@@ -36,21 +35,17 @@ export function GenerationPanel({ generation, noun, intro, progressLabel, droppe
           </button>
         </div>
       </div>
-      <p className="visually-hidden" role="status">
-        {hasResult && !running ? `Your ${noun} ${noun === 'insights' ? 'are' : 'is'} ready.` : ''}
-      </p>
-      <CorrectionList />
       {error && <ErrorAlert message={error} onRetry={() => void run()} />}
       {running ? (
         <GenerationProgress label={progressLabel} />
       ) : (
         hasResult && (
           <>
-            {stale && <Notice tone="warn">Your data or corrections have changed since this was generated. Regenerate to bring it up to date.</Notice>}
+            {stale && <Notice tone="warn">Your data has changed since this was generated. Regenerate to bring it up to date.</Notice>}
             {droppedCount > 0 && (
               <Notice>
-                {droppedCount} AI {droppedCount === 1 ? 'claim was' : 'claims were'} removed because their evidence or numbers could
-                not be verified.
+                {droppedCount} AI {droppedCount === 1 ? 'claim was' : 'claims were'} removed because the cited evidence could not be
+                verified.
               </Notice>
             )}
             {children}

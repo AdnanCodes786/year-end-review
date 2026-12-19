@@ -1,11 +1,11 @@
 /* Mirrors recap/server/src/types.ts and recap/API.md. */
 
-export type Source = 'github' | 'jira' | 'calendar' | 'files'
-export const SOURCES: readonly Source[] = ['github', 'jira', 'calendar', 'files']
+export type Source = 'github' | 'jira' | 'calendar'
+export const SOURCES: readonly Source[] = ['github', 'jira', 'calendar']
 
-export type ActivityKind = 'pr' | 'commit' | 'review' | 'issue' | 'ticket' | 'meeting' | 'note' | 'record'
+export type ActivityKind = 'pr' | 'commit' | 'review' | 'issue' | 'ticket' | 'meeting'
 export type Confidence = 'high' | 'medium' | 'thin'
-export type LinkBasis = 'jira_key' | 'pr_url' | 'time_window' | 'semantic'
+export type LinkBasis = 'jira_key' | 'pr_url' | 'branch' | 'time_window' | 'semantic'
 export type LinkStatus = 'auto' | 'confirmed' | 'rejected' | 'manual'
 
 export interface Activity {
@@ -65,10 +65,8 @@ export interface Metrics {
     meetings: number
     meetingHours: number
     linkedInitiatives: number
-    notes: number
-    fileRecords: number
   }
-  monthly: (Record<Source, number> & { month: string; meetingHours: number; weekendItems: number })[]
+  monthly: { month: string; github: number; jira: number; calendar: number }[]
   byProject: { name: string; source: Source; count: number }[]
   coverage: Record<Source, boolean>
 }
@@ -176,7 +174,6 @@ export interface QuarterReview {
   ticketsCreated: number
   ticketsResolved: number
   meetings: number
-  fileEntries: number
   summary: string | null
   evidenceIds: string[]
 }
@@ -187,8 +184,6 @@ export interface YearPlanResult {
   timeline: QuarterReview[]
   workDone: WorkItem[]
   strengthsObserved: Finding[]
-  turningPoints: Finding[]
-  blindSpots: Finding[]
   mistakes: Mistake[]
   quarterlyRoadmap: YearPlanGoal[]
   insufficientEvidence: string[]
@@ -202,14 +197,6 @@ export interface AiResults {
 }
 
 export type ResultKind = keyof AiResults
-
-/** What the user said about an AI claim they disagree with. */
-export interface Correction {
-  id: string
-  claim: string
-  note: string
-  evidenceIds: string[]
-}
 
 /** One saved question and its answer. */
 export interface ChatTurn {

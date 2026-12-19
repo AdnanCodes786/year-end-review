@@ -1,6 +1,5 @@
 import type { Confidence, Finding } from '../types'
 import { ConfidenceBadge, ProvenanceTag } from './Badges'
-import { CorrectClaim } from './Corrections'
 import { EvidenceChips } from './EvidenceChips'
 
 /** The margin beside every AI claim: who wrote it, how sure it is, and what it rests on. */
@@ -25,7 +24,6 @@ export function FindingCard({ finding }: { finding: Finding }) {
             <strong>Caveat:</strong> {finding.caveat}
           </p>
         )}
-        <CorrectClaim title={finding.title} text={finding.text} evidenceIds={finding.evidenceIds} />
       </div>
       <EvidenceMargin confidence={finding.confidence} evidenceIds={finding.evidenceIds} />
     </article>

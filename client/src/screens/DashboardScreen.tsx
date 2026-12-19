@@ -36,12 +36,6 @@ function figuresFor(source: Source, t: Metrics['totals']): [Figure, ...Figure[]]
         ['hours in meetings', t.meetingHours],
         ['Meetings', t.meetings],
       ]
-    case 'files':
-      return [
-        ['entries of your own', t.notes + t.fileRecords],
-        ['Notes', t.notes],
-        ['Rows and events from files', t.fileRecords],
-      ]
   }
 }
 
@@ -67,9 +61,9 @@ function SourceTotals({ source, metrics, onConnect }: { source: Source; metrics:
         </>
       ) : (
         <>
-          <p className="muted">{source === 'files' ? 'Nothing added yet.' : 'Not connected, so nothing is counted.'}</p>
+          <p className="muted">Not connected, so nothing is counted.</p>
           <button type="button" className="btn btn-small" onClick={onConnect}>
-            {source === 'files' ? 'Add' : 'Connect'}
+            Connect
           </button>
         </>
       )}

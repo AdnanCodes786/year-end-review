@@ -25,7 +25,7 @@ export function SampleWorkspace() {
   const describe = () => {
     if (samples.length > 0) return 'You are looking at a fictional engineer’s 2026. Remove it before connecting your own sources.'
     if (hasRealSource) return 'Not available while your own sources are connected, because it would replace them.'
-    return 'Look around with a fictional engineer’s 2026 across GitHub, Jira, Calendar and a journal. Nothing to connect.'
+    return 'Look around with a fictional engineer’s 2026 across GitHub, Jira and Calendar. Nothing to connect.'
   }
 
   return (

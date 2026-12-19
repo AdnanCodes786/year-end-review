@@ -1,8 +1,4 @@
-import { SOURCES, type Activity, type Initiative, type Metrics, type MonthFacts, type Source } from "../types.js";
-
-const emptyMonth = (month: string): MonthFacts => ({ month, github: 0, jira: 0, calendar: 0, files: 0, meetingHours: 0, weekendItems: 0 });
-
-const roundTenth = (n: number): number => Math.round(n * 10) / 10;
+import type { Activity, Initiative, Metrics, Source } from "../types.js";
 
 function monthsBetween(from: string, to: string): string[] {
   const startYear = Number(from.slice(0, 4));
@@ -45,12 +41,9 @@ export function computeMetrics(
   let meetings = 0;
   let meetingMinutes = 0;
 
-  let notes = 0;
-  let fileRecords = 0;
-
-  const monthlyMap = new Map<string, MonthFacts>();
+  const monthlyMap = new Map<string, { month: string; github: number; jira: number; calendar: number }>();
   for (const month of monthsBetween(range.from, range.to)) {
-    monthlyMap.set(month, emptyMonth(month));
+    monthlyMap.set(month, { month, github: 0, jira: 0, calendar: 0 });
   }
 
   const bumpProject = (source: Source, name: string) => {
@@ -62,10 +55,8 @@ export function computeMetrics(
   for (const a of acts) {
     const month = a.ts.slice(0, 7);
     if (/^\d{4}-\d{2}$/.test(month)) {
-      const bucket = monthlyMap.get(month) ?? emptyMonth(month);
+      const bucket = monthlyMap.get(month) ?? { month, github: 0, jira: 0, calendar: 0 };
       bucket[a.source]++;
-      if (a.kind === "meeting") bucket.meetingHours += Number(a.meta.durationMinutes ?? 0) / 60;
-      if ([0, 6].includes(new Date(a.ts).getUTCDay())) bucket.weekendItems++;
       monthlyMap.set(month, bucket);
     }
 
@@ -89,20 +80,14 @@ export function computeMetrics(
       ticketsAssigned++;
       if (a.meta.completed === true) ticketsCompleted++;
       if (typeof a.meta.reopenCount === "number" && a.meta.reopenCount > 0) ticketsReopened++;
-    } else if (a.source === "files") {
-      bumpProject("files", String(a.meta.file));
-      if (a.kind === "note") notes++;
-      else if (a.kind === "record") fileRecords++;
-    }
-    if (a.kind === "meeting") {
+    } else if (a.source === "calendar") {
       meetings++;
-      meetingMinutes += typeof a.meta.durationMinutes === "number" ? a.meta.durationMinutes : 0;
+      const mins = typeof a.meta.durationMinutes === "number" ? a.meta.durationMinutes : 0;
+      meetingMinutes += mins;
     }
   }
 
-  const monthly = [...monthlyMap.values()]
-    .map((m) => ({ ...m, meetingHours: roundTenth(m.meetingHours) }))
-    .sort((x, y) => x.month.localeCompare(y.month));
+  const monthly = [...monthlyMap.values()].sort((x, y) => x.month.localeCompare(y.month));
   const byProject = [...projectCounts.values()].sort((x, y) => y.count - x.count).slice(0, 12);
 
   return {
@@ -117,15 +102,15 @@ export function computeMetrics(
       ticketsCompleted,
       ticketsReopened,
       meetings,
-      meetingHours: roundTenth(meetingMinutes / 60),
+      meetingHours: Math.round((meetingMinutes / 60) * 10) / 10,
       linkedInitiatives: initiatives.length,
-      notes,
-      fileRecords,
     },
     monthly,
     byProject,
-    coverage: Object.fromEntries(
-      SOURCES.map((source) => [source, connectedSources.has(source) || acts.some((a) => a.source === source)]),
-    ) as Metrics["coverage"],
+    coverage: {
+      github: connectedSources.has("github") || acts.some((a) => a.source === "github"),
+      jira: connectedSources.has("jira") || acts.some((a) => a.source === "jira"),
+      calendar: connectedSources.has("calendar") || acts.some((a) => a.source === "calendar"),
+    },
   };
 }

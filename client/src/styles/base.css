@@ -108,8 +108,7 @@ fieldset {
   border-radius: var(--radius-s);
 }
 
-main:focus,
-.turn:focus {
+main:focus {
   outline: none;
 }
 

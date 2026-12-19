@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Activity, Connection, Correction, DateRange, Initiative, Link, LinkUpdate, Metrics } from '../types'
+import type { Activity, Connection, DateRange, Initiative, Link, LinkUpdate, Metrics } from '../types'
 
 export interface Workspace {
   range: DateRange
@@ -12,7 +12,6 @@ export interface Workspace {
   initiatives: Initiative[]
   links: Link[]
   metrics: Metrics | null
-  corrections: Correction[]
   loading: boolean
   error: string | null
   /** Increments whenever analysed data changes, so AI results can be marked stale. */
@@ -21,7 +20,6 @@ export interface Workspace {
   setConnections: (connections: Connection[]) => void
   replaceActivity: (activity: Activity) => void
   applyLinkUpdate: (update: LinkUpdate) => void
-  applyCorrections: (corrections: Correction[]) => void
 }
 
 export const WorkspaceContext = createContext<Workspace | null>(null)

@@ -1,17 +1,18 @@
-import { config } from "../config.js";
+import { config, isGeminiConfigured } from "../config.js";
+import { initiativeSignature } from "../correlate/initiatives.js";
 import { quarterFacts, quarterOf } from "../analysis/signals.js";
 import { capConfidence, validIds, verifyFinding, verifyFindings, verifyInsights, verifyReport } from "../evidence.js";
 import { HttpError } from "../http.js";
-import { analyzable } from "../privacy.js";
+import { analyzable, findLeaks } from "../privacy.js";
 import {
   ChatAnswerSchema,
+  InitiativeNamesSchema,
   InsightsSchema,
   ReportSchema,
   YearPlanSchema,
   type Activity,
   type ChatAnswer,
   type ChatTurn,
-  type Correction,
   type Finding,
   type Initiative,
   type Metrics,
@@ -20,6 +21,45 @@ import {
 import { cleanFinding, cleanText, inventedNumbers } from "./cleanup.js";
 import { type AiContext, buildContext } from "./context.js";
 import { generateStructured } from "./gemini.js";
+
+/** Optionally asks Gemini for crisp titles & 1-2 sentence summaries of multi-activity initiatives. */
+export async function enrichInitiativeNames(
+  initiatives: Initiative[],
+  activities: Activity[],
+  cache: Map<string, { title: string; summary: string }>,
+): Promise<Initiative[]> {
+  if (!isGeminiConfigured() || initiatives.length === 0) return initiatives;
+  const publicActs = new Map(analyzable(activities).map((a) => [a.id, a]));
+  const pending = initiatives.filter((i) => !cache.has(initiativeSignature(i.activityIds))).slice(0, 15);
+  if (pending.length === 0) return initiatives;
+
+  const lines = pending.map((i) => {
+    const members = i.activityIds
+      .map((id) => publicActs.get(id))
+      .filter((a): a is Activity => !!a)
+      .map((a) => `[${a.id}] ${a.title}`)
+      .join(" | ");
+    return `${i.id}: ${members}`;
+  });
+
+  try {
+    const res = await generateStructured({
+      schema: InitiativeNamesSchema,
+      prompt: `Summarize each cross-platform engineering initiative below with a clear title (max 65 chars) and an evidence-faithful 1-2 sentence summary.\n<engineering_data>\n${lines.join("\n")}\n</engineering_data>`,
+    });
+    const byInitId = new Map(res.initiatives.map((x) => [x.id, x]));
+    return initiatives.map((i) => {
+      const hit = byInitId.get(i.id);
+      if (!hit) return i;
+      const entry = { title: hit.title.trim() || i.title, summary: hit.summary.trim() || i.summary };
+      cache.set(initiativeSignature(i.activityIds), entry);
+      return { ...i, ...entry };
+    });
+  } catch {
+    // Non-fatal during sync: keep deterministic fallback initiative titles
+    return initiatives;
+  }
+}
 
 /** Cleans verified findings and drops those containing invented numbers. */
 function cleanFindings<T extends Omit<Finding, "confidence">>(list: T[], ctx: AiContext): { kept: T[]; dropped: number } {
@@ -30,26 +70,25 @@ function cleanFindings<T extends Omit<Finding, "confidence">>(list: T[], ctx: Ai
 /** A summary has no evidence list, so one with an invented number is replaced by the measured facts. */
 function cleanSummary(text: string, ctx: AiContext, { totals, range }: Metrics): string {
   if (inventedNumbers(text, ctx).length === 0) return cleanText(text, ctx.shown);
-  return `Between ${range.from} and ${range.to} you authored ${totals.prsAuthored} pull requests and ${totals.commits} commits, completed ${totals.ticketsCompleted} of ${totals.ticketsAssigned} Jira tickets and had ${totals.meetings} meetings. Your own notes and files add ${totals.notes + totals.fileRecords} entries.`;
+  return `Between ${range.from} and ${range.to} you authored ${totals.prsAuthored} pull requests and ${totals.commits} commits, completed ${totals.ticketsCompleted} of ${totals.ticketsAssigned} Jira tickets and had ${totals.meetings} meetings.`;
 }
 
-export async function runInsights(activities: Activity[], initiatives: Initiative[], metrics: Metrics, corrections: Correction[] = []) {
+export async function runInsights(activities: Activity[], initiatives: Initiative[], metrics: Metrics) {
   const publicActs = analyzable(activities);
   if (publicActs.length === 0) {
     throw new HttpError(400, "No non-private activities available to analyse. Sync at least one source first.");
   }
-  const ctx = buildContext(publicActs, initiatives, metrics, corrections);
+  const ctx = buildContext(publicActs, initiatives, metrics);
   const raw = await generateStructured({
     schema: InsightsSchema,
     prompt: `${ctx.text}
 
-Produce an evidence-backed 5-dimensional analysis of this person's year, covering ALL five keys in exact order:
+Produce an evidence-backed 5-dimensional engineering analysis covering ALL five keys in exact order:
 1. "contribution" (GitHub PRs, commits, significant features/fixes delivered)
 2. "execution" (Jira delivery, completion vs WIP, blockers, reopened or delayed work)
 3. "collaboration" (Google Meet discussions, workshops, design reviews, pairing, PR reviews)
 4. "quality" (Bug fixes, recurring technical issues such as flaky tests or retries, review ownership, follow-through)
 5. "growth" (New technologies explored, rising complexity, architectural ownership)
-Use the user's own notes and files in whichever dimension they fit. They show how the year felt, which the tools can't.
 
 For each dimension:
 - Provide up to 4 specific findings, and only those the evidence supports. An empty list is fine.
@@ -66,20 +105,20 @@ For each dimension:
   return { dimensions, droppedFindings };
 }
 
-export async function runReport(activities: Activity[], initiatives: Initiative[], metrics: Metrics, corrections: Correction[] = []) {
+export async function runReport(activities: Activity[], initiatives: Initiative[], metrics: Metrics) {
   const publicActs = analyzable(activities);
   if (publicActs.length === 0) {
     throw new HttpError(400, "No non-private activities available to generate a Year-in-Review report.");
   }
-  const ctx = buildContext(publicActs, initiatives, metrics, corrections);
+  const ctx = buildContext(publicActs, initiatives, metrics);
   const raw = await generateStructured({
     schema: ReportSchema,
     model: config.geminiReportModel,
     prompt: `${ctx.text}
 
-Write this person's Year in Review as a story of their year.
+Generate a personalized annual Engineering Year-in-Review report.
 Include:
-- summary: A grounded 3-5 sentence story of the year in time order: how it started, what changed it, and where it ended. Acknowledge coverage limits.
+- summary: A grounded 2-4 sentence overview of the engineer's year, highlighting cross-platform journeys and acknowledging coverage limits.
 - sections: Include ALL 8 section keys in order:
   1. "contributions" (Key engineering deliveries)
   2. "initiatives" (End-to-end cross-platform journeys connecting Jira, meetings, and GitHub PRs)
@@ -107,22 +146,22 @@ Every item must cite activity IDs in evidenceIds. Leave a section empty when not
   };
 }
 
-export async function runYearPlan(activities: Activity[], initiatives: Initiative[], metrics: Metrics, corrections: Correction[] = []) {
+export async function runYearPlan(activities: Activity[], initiatives: Initiative[], metrics: Metrics) {
   const publicActs = analyzable(activities);
   if (publicActs.length === 0) {
-    throw new HttpError(400, "No non-private activities available yet. Connect a source or add your own notes first.");
+    throw new HttpError(400, "No non-private GitHub or workspace activities available yet. Connect GitHub and sync a date range first.");
   }
-  const ctx = buildContext(publicActs, initiatives, metrics, corrections);
+  const ctx = buildContext(publicActs, initiatives, metrics);
   const quarters = quarterFacts(publicActs, metrics.range);
   const raw = await generateStructured({
     schema: YearPlanSchema,
     model: config.geminiReportModel,
     prompt: `${ctx.text}
 
-Write a year-long review of this person's work, then a plan for the year after ${metrics.range.to.slice(0, 4)} that follows from it.
+Write a year-long review of this engineer's work, then a plan for the year after ${metrics.range.to.slice(0, 4)} that follows from it.
 
 Work in this order:
-1. Read the Jira tickets to see what the tasks were, the GitHub work to see what was built, the meetings to see what was discussed, and the user's notes and files to see what they thought and felt.
+1. Read the Jira tickets to see what the tasks were, the GitHub work to see what was built, and the meetings to see what was discussed.
 2. Use LINKED WORK to connect them. Only connect items yourself when their text clearly names the same thing.
 3. Decide what went wrong, starting from POSSIBLE MISTAKES OR FRICTION.
 4. Build the plan from those mistakes and from unfinished work.
@@ -135,11 +174,8 @@ Fields:
   - source "jira": 3 to 6 entries on tasks from tickets
   - source "github": 3 to 6 entries on what was built or changed
   - source "calendar": 2 to 4 entries on which meetings were held and their topic
-  - source "files": up to 4 entries on things only the user's notes or files show
   Write fewer when the data has fewer distinct topics. Each entry must cite activities from its own source.
 - strengthsObserved: up to 3 things that clearly worked well.
-- turningPoints: up to 3 moments after which the year went differently, such as a launch, a setback or a change of focus. In "text", say what was different before and after. Cite activities from both sides when they exist.
-- blindSpots: up to 3 patterns this person may not have noticed, such as a problem that keeps returning, work they rarely do, or a gap between what their notes say and what the other data shows. Don't repeat an entry from mistakes.
 - mistakes: up to 5 things that went wrong or could have gone better, such as reopened or unfinished tickets, repeated fixes, abandoned pull requests, skipped review or unclear commit messages. In "text", say what happened. In "improvement", give one specific change. A rule match is not a mistake by itself: an ordinary open ticket is just remaining work. Don't blame, and don't invent mistakes to fill the list.
 - quarterlyRoadmap: one goal each for Q1, Q2, Q3 and Q4 of next year. Put unfinished work and the biggest mistakes first. In "rationale", name the mistake or unfinished work from this year that the goal comes from. Give 2 to 4 concreteSteps, each a task that can be checked off. Don't promise measurable results the data can't support.
 - insufficientEvidence: what this data can't tell, in plain words.`,
@@ -154,8 +190,6 @@ Fields:
     ctx,
   );
   const strengths = cleanFindings(verifyFindings(raw.strengthsObserved, ctx.shown).kept, ctx);
-  const turningPoints = cleanFindings(verifyFindings(raw.turningPoints, ctx.shown).kept, ctx);
-  const blindSpots = cleanFindings(verifyFindings(raw.blindSpots, ctx.shown).kept, ctx);
   const mistakes = cleanFindings(
     raw.mistakes.flatMap((m) => {
       const verified = verifyFinding(m, ctx.shown);
@@ -188,17 +222,14 @@ Fields:
     return { ...facts, summary: usable ? cleanText(review.summary, ctx.shown) : null, evidenceIds: usable ? evidence : [] };
   });
 
-  const count = (...lists: unknown[][]): number => lists.reduce((sum, list) => sum + list.length, 0);
-  const claims = count(raw.workDone, raw.strengthsObserved, raw.turningPoints, raw.blindSpots, raw.mistakes, raw.quarterlyRoadmap);
-  const kept = count(work.kept, strengths.kept, turningPoints.kept, blindSpots.kept, mistakes.kept, quarterlyRoadmap);
+  const claims = raw.workDone.length + raw.strengthsObserved.length + raw.mistakes.length + raw.quarterlyRoadmap.length;
+  const kept = work.kept.length + strengths.kept.length + mistakes.kept.length + quarterlyRoadmap.length;
   return {
-    headline: inventedNumbers(raw.headline, ctx).length > 0 ? "Your year in review" : cleanText(raw.headline, ctx.shown),
+    headline: inventedNumbers(raw.headline, ctx).length > 0 ? "Your year in engineering" : cleanText(raw.headline, ctx.shown),
     yearSummary: cleanSummary(raw.yearSummary, ctx, metrics),
     timeline,
     workDone: work.kept,
     strengthsObserved: strengths.kept,
-    turningPoints: turningPoints.kept,
-    blindSpots: blindSpots.kept,
     mistakes: mistakes.kept,
     quarterlyRoadmap,
     insufficientEvidence: raw.insufficientEvidence.map((t) => cleanText(t, ctx.shown)),
@@ -215,18 +246,17 @@ export async function runChat(
   activities: Activity[],
   initiatives: Initiative[],
   metrics: Metrics,
-  corrections: Correction[] = [],
 ): Promise<ChatAnswer> {
   const publicActs = analyzable(activities);
   if (publicActs.length === 0) {
     return {
-      answer: "There are no synced non-private activities yet. Connect a source, add your own notes, or load the sample workspace first.",
+      answer: "There are no synced non-private activities yet. Connect GitHub, Jira, Google Calendar—or load the sample workspace—and click Sync first.",
       evidenceIds: [],
       confidence: "thin",
       thinEvidence: true,
     };
   }
-  const ctx = buildContext(publicActs, initiatives, metrics, corrections);
+  const ctx = buildContext(publicActs, initiatives, metrics);
   const history = previous
     .slice(-MAX_CONTEXT_TURNS)
     .map((t) => `USER: ${t.question}\n\nASSISTANT: ${t.answer.answer}`)
@@ -245,7 +275,6 @@ Respond to this last USER message:
 - Put the IDs of every activity you rely on in evidenceIds.
 - If the data doesn't contain the answer, say what is missing instead of guessing.
 - If the user challenges or disagrees with a previous conclusion, re-examine the activities honestly: concede and revise your interpretation if their point holds or the evidence is thin, or respectfully show the contradicting activities if the data clearly says otherwise.
-- For questions about energy, stress or draining months, combine "By month" with what the user's notes say. Without notes, say that workload is recorded but feelings are not.
 - Set thinEvidence=true and say so plainly whenever the data is insufficient to be certain.`,
   });
   const ids = validIds(raw.evidenceIds, ctx.shown);
@@ -257,4 +286,69 @@ Respond to this last USER message:
     confidence,
     thinEvidence: raw.thinEvidence || confidence === "thin",
   };
+}
+
+const SECTION_TITLES: Record<string, string> = {
+  contributions: "Engineering Contributions",
+  initiatives: "Major Cross-Platform Initiatives",
+  collaboration: "Collaboration & Reviews",
+  execution: "Project Execution Patterns",
+  growth: "Technical Growth",
+  challenges: "Recurring Challenges",
+  improvements: "Areas for Improvement",
+  recommendations: "Recommendations for Next Year",
+};
+
+/** Formats a verified report into shareable Markdown and enforces a deterministic leak check against private items. */
+export function buildShareMarkdown(
+  report: Awaited<ReturnType<typeof runReport>>,
+  allActivities: Activity[],
+  metrics: Metrics,
+): { markdown: string; excludedCount: number } {
+  const excludedCount = allActivities.filter((a) => a.private).length;
+  const lines: string[] = [
+    "# YearTrace — Year in Review",
+    "",
+    `_Period: ${metrics.range.from} to ${metrics.range.to} · Private activities excluded: ${excludedCount}_`,
+    "",
+    "## Measured Overview",
+    `- **Pull requests merged:** ${metrics.totals.prsMerged} (of ${metrics.totals.prsAuthored} authored across ${metrics.totals.reposContributed} repos)`,
+    `- **Code reviews given:** ${metrics.totals.reviewsGiven}`,
+    `- **Jira tickets completed:** ${metrics.totals.ticketsCompleted} (of ${metrics.totals.ticketsAssigned} assigned)`,
+    `- **Scheduled meetings:** ${metrics.totals.meetings} (${metrics.totals.meetingHours}h total)`,
+    `- **Cross-platform initiatives:** ${metrics.totals.linkedInitiatives}`,
+    "",
+    "## Executive Summary _(AI interpretation)_",
+    report.summary,
+    "",
+  ];
+
+  for (const section of report.sections) {
+    if (section.items.length === 0) continue;
+    lines.push(`## ${SECTION_TITLES[section.key] ?? section.key}`);
+    for (const item of section.items) {
+      const refs = item.evidenceIds.join(", ");
+      const caveat = item.caveat ? ` _(Note: ${item.caveat})_` : "";
+      lines.push(`- **${item.title}** [${item.confidence} confidence]: ${item.text}${caveat} — _Evidence: ${refs}_`);
+    }
+    lines.push("");
+  }
+
+  if (report.insufficientEvidence.length > 0) {
+    lines.push("## Evidence Limits");
+    for (const note of report.insufficientEvidence) {
+      lines.push(`- ${note}`);
+    }
+    lines.push("");
+  }
+
+  const markdown = lines.join("\n");
+  const leaks = findLeaks(markdown, allActivities);
+  if (leaks.length > 0) {
+    throw new HttpError(
+      409,
+      `Share blocked: ${leaks.length} private activity reference(s) detected. Regenerate the report after updating privacy exclusions.`,
+    );
+  }
+  return { markdown, excludedCount };
 }

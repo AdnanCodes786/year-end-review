@@ -5,16 +5,15 @@ import { dbEnabled } from "./db.js";
 import { HttpError } from "./http.js";
 import { findLeaks } from "./privacy.js";
 import { loadSession, saveSession } from "./sessionStore.js";
-import type { Activity, ChatTurn, Correction, Initiative, Link, Source } from "./types.js";
+import type { Activity, ChatTurn, Initiative, Link, Source } from "./types.js";
 import type { GithubCreds } from "./connectors/github.js";
 import type { JiraCreds } from "./connectors/jira.js";
 import type { CalendarCreds } from "./connectors/calendar.js";
-import type { FileCreds } from "./connectors/files.js";
 
 export interface SourceState {
   label: string;
   isSample: boolean;
-  creds?: GithubCreds | JiraCreds | CalendarCreds | FileCreds;
+  creds?: GithubCreds | JiraCreds | CalendarCreds;
   activities: Activity[];
   error?: string;
 }
@@ -29,22 +28,19 @@ export interface SavedResult {
 export interface Session {
   id: string;
   uid: string; // Firebase uid, or "dev" when auth is disabled
+  createdAt: number;
   touchedAt: number;
   sources: Partial<Record<Source, SourceState>>;
   range?: { from: string; to: string };
   links: Link[];
   decisions: Map<string, "confirmed" | "rejected" | "manual">; // survive re-syncs; keyed by link id
   initiatives: Initiative[];
-  /** The user's privacy choices. They outlive the activities, which come and go with the period and connection. */
-  privacy: {
-    items: Map<string, boolean>; // by activity id
-    groups: Set<string>; // private "source:<source>" and "repo:<owner/name>", also for items loaded later
-  };
+  /** AI-written initiative titles keyed by sorted member ids, reused across regrouping. */
+  initiativeNames: Map<string, { title: string; summary: string }>;
   /** Increments when analysed data changes, so saved AI results can be recognised as out of date. */
   dataVersion: number;
   results: Partial<Record<ResultKind, SavedResult>>;
   chat: ChatTurn[];
-  corrections: Correction[];
 }
 
 /** Everyone who clicks "Demo Engineer" shares this account, so its workspaces are never saved or reused. */
@@ -112,16 +108,16 @@ function createSession(uid: string): Session {
   const session: Session = {
     id: randomUUID(),
     uid,
+    createdAt: now,
     touchedAt: now,
     sources: {},
     links: [],
     decisions: new Map(),
     initiatives: [],
-    privacy: { items: new Map(), groups: new Set() },
+    initiativeNames: new Map(),
     dataVersion: 0,
     results: {},
     chat: [],
-    corrections: [],
   };
   sessions.set(session.id, session);
   return session;
@@ -154,17 +150,17 @@ export function invalidateAnalysis(s: Session): void {
 
 /**
  * Removes everything the AI wrote from activities that were made private or disconnected: all saved
- * results, and chat turns and corrections that cite or quote them.
+ * results, and chat turns that cite or quote them.
  */
 export function forgetActivities(s: Session, removed: Activity[]): void {
   invalidateAnalysis(s);
   s.results = {};
   const ids = new Set(removed.map((a) => a.id));
   const hidden = removed.map((a) => ({ ...a, private: true }));
-  const isClean = (evidenceIds: string[], text: string): boolean =>
-    !evidenceIds.some((id) => ids.has(id)) && findLeaks(text, hidden).length === 0;
-  s.chat = s.chat.filter(({ question, answer }) => isClean(answer.evidenceIds, `${question}\n${answer.answer}`));
-  s.corrections = s.corrections.filter((c) => isClean(c.evidenceIds, `${c.claim}\n${c.note}`));
+  s.chat = s.chat.filter(
+    ({ question, answer }) =>
+      !answer.evidenceIds.some((id) => ids.has(id)) && findLeaks(`${question}\n${answer.answer}`, hidden).length === 0,
+  );
 }
 
 const MAX_SAVED_TURNS = 100;

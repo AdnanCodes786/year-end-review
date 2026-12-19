@@ -9,6 +9,7 @@ import { ErrorAlert } from '../Status'
 const BASIS_LABEL: Record<Link['basis'], string> = {
   jira_key: 'Same Jira key',
   pr_url: 'Links to the pull request',
+  branch: 'Branch name',
   time_window: 'Similar wording, close in time',
   semantic: 'Added by you',
 }

@@ -6,7 +6,6 @@ import type {
   AiResults,
   ChatTurn,
   Connection,
-  Correction,
   DateRange,
   Initiative,
   Link,
@@ -70,8 +69,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const token = await tokenProvider()
   if (token) headers.Authorization = `Bearer ${token}`
 
-  let payload: string | undefined
-  if (body !== undefined) {
+  let payload: BodyInit | undefined
+  if (body instanceof FormData) {
+    payload = body
+  } else if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body)
   }
@@ -119,9 +120,6 @@ export const api = {
     post<Connection>('/connect/jira', { siteUrl, email, apiToken, from: range.from, to: range.to }),
   connectCalendar: (accessToken: string, range: DateRange) =>
     post<Connection>('/connect/calendar', { accessToken, from: range.from, to: range.to }),
-  /** Adds a text file or pasted text. `date` is used for text without a date of its own. */
-  importText: (name: string, text: string, date: string) =>
-    post<Connection & { range: DateRange }>('/import', { name, text, date }),
   connectSample: () => post<Connection[]>('/connect/sample'),
   disconnect: (source: Source) => request<Connection[]>('DELETE', `/connect/${source}`),
   sync: (range: DateRange) => post<SyncResult>('/sync', range),
@@ -141,9 +139,5 @@ export const api = {
   chatHistory: () => get<ChatTurn[]>('/chat'),
   ask: (question: string) => post<ChatTurn>('/chat', { question }),
   clearChat: () => request<ChatTurn[]>('DELETE', '/chat'),
-  corrections: () => get<Correction[]>('/corrections'),
-  addCorrection: (claim: string, note: string, evidenceIds: string[]) =>
-    post<Correction[]>('/corrections', { claim, note, evidenceIds }),
-  removeCorrection: (id: string) => request<Correction[]>('DELETE', `/corrections/${id}`),
   share: () => post<ShareResult>('/share'),
 }

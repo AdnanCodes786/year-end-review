@@ -9,7 +9,6 @@ export function quarterCounts(q: QuarterReview): string {
     [q.commits, 'commit', 'commits'],
     [q.reviews, 'review', 'reviews'],
     [q.meetings, 'meeting', 'meetings'],
-    [q.fileEntries, 'entry of your own', 'entries of your own'],
   ]
   return counts
     .filter(([n]) => n > 0)
@@ -34,10 +33,7 @@ export function planToMarkdown(plan: YearPlanResult): string {
   section('Tasks from Jira', work('jira'))
   section('Code on GitHub', work('github'))
   section('Meetings', work('calendar'))
-  section('From your notes and files', work('files'))
-  section('Turning points', plan.turningPoints.map(bullet))
   section('What worked well', plan.strengthsObserved.map(bullet))
-  section('Possible blind spots', plan.blindSpots.map(bullet))
   section(
     'Mistakes and how to improve',
     plan.mistakes.flatMap((m) => [bullet(m), `  - Do differently: ${m.improvement}`]),

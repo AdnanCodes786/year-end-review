@@ -98,11 +98,10 @@ export function buildLinks(
     }
   }
 
-  // 2. Heuristic cross-source time-window + shared technical vocabulary. Notes touch on many topics,
-  //    so they are linked only by ticket keys and PR links.
+  // 2. Heuristic cross-source time-window + shared technical vocabulary
   const candidates = active
     .map((a) => ({ a, source: a.source, time: Date.parse(a.ts), words: tokensOf(a) }))
-    .filter(({ source, time, words }) => source !== "files" && words.size >= 2 && !Number.isNaN(time));
+    .filter(({ time, words }) => words.size >= 2 && !Number.isNaN(time));
   for (let i = 0; i < candidates.length; i++) {
     const { a, source, time, words } = candidates[i]!;
     for (let j = i + 1; j < candidates.length; j++) {

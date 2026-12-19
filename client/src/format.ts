@@ -4,7 +4,6 @@ export const SOURCE_LABEL: Record<Source, string> = {
   github: 'GitHub',
   jira: 'Jira',
   calendar: 'Calendar',
-  files: 'Notes and files',
 }
 
 export const KIND_LABEL: Record<ActivityKind, string> = {
@@ -14,8 +13,6 @@ export const KIND_LABEL: Record<ActivityKind, string> = {
   issue: 'Issue',
   ticket: 'Ticket',
   meeting: 'Meeting',
-  note: 'Note',
-  record: 'File entry',
 }
 
 export const CONFIDENCE_LABEL: Record<Confidence, string> = {

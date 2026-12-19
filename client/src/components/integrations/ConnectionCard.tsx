@@ -15,8 +15,6 @@ interface ConnectionCardProps {
   warnings: string[]
   /** Shows the connect form straight away instead of behind a button. */
   startOpen?: boolean
-  /** Keeps the form visible when connected, for sources that are added to over time. */
-  alwaysOpen?: boolean
   /** The connect form. */
   children: ReactNode
 }
@@ -24,7 +22,7 @@ interface ConnectionCardProps {
 const focusFirstField = (form: HTMLDivElement | null) => form?.querySelector<HTMLElement>('button, input')?.focus()
 
 /** One source: what it reads on the left, its current state or connect form on the right. */
-export function ConnectionCard({ source, connection, reads, warnings, startOpen = false, alwaysOpen = false, children }: ConnectionCardProps) {
+export function ConnectionCard({ source, connection, reads, warnings, startOpen = false, children }: ConnectionCardProps) {
   const { reload, loading } = useWorkspace()
   const [open, setOpen] = useState(startOpen)
   const disconnect = useAction()
@@ -60,11 +58,9 @@ export function ConnectionCard({ source, connection, reads, warnings, startOpen 
             </button>
           </div>
           <WarningList warnings={warnings} />
-          {alwaysOpen && children}
         </>
       )
     }
-    if (alwaysOpen) return children
     return (
       <>
         <p className="muted">Not connected</p>

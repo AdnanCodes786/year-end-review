@@ -35,7 +35,7 @@ export function NoActivityState({ purpose, onNavigate }: NoActivityStateProps) {
   }
   return (
     <EmptyState title={`Connect a source to ${purpose}`} action={button('integrations', 'Connect a source')}>
-      A public GitHub username or a few notes of your own are enough to start. You can add more later, or try sample data first.
+      A public GitHub username is enough to start. You can add Jira and Google Calendar later, or try sample data first.
     </EmptyState>
   )
 }

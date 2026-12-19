@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, errorMessage } from '../api'
 import { currentYear, yearRange } from '../format'
-import type { Activity, Connection, Correction, DateRange, Initiative, Link, LinkUpdate, Metrics } from '../types'
+import type { Activity, Connection, DateRange, Initiative, Link, LinkUpdate, Metrics } from '../types'
 import { WorkspaceContext, type Workspace } from './workspace'
 
 /** Waits this long after a privacy change, so that marking several items causes one refresh. */
@@ -14,7 +14,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [initiatives, setInitiatives] = useState<Initiative[]>([])
   const [links, setLinks] = useState<Link[]>([])
   const [metrics, setMetrics] = useState<Metrics | null>(null)
-  const [corrections, setCorrections] = useState<Correction[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [dataVersion, setDataVersion] = useState(0)
@@ -28,15 +27,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setLoading(true)
     setError(null)
     try {
-      const [conn, acts, inits, lnks, mets, corr] = await Promise.all([
+      const [conn, acts, inits, lnks, mets] = await Promise.all([
         api.connections(),
         api.activities(),
         api.initiatives(),
         api.links(),
         api.metrics(),
-        api.corrections(),
       ])
-      setCorrections(corr)
       setConnections(conn)
       setActivities(acts)
       setInitiatives(inits)
@@ -58,18 +55,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const refreshDerived = useCallback(async () => {
     const refresh = ++latestRefresh.current
     try {
-      const [inits, lnks, mets, corr] = await Promise.all([
-        api.initiatives(),
-        api.links(),
-        api.metrics(),
-        api.corrections(),
-      ])
+      const [inits, lnks, mets] = await Promise.all([api.initiatives(), api.links(), api.metrics()])
       if (refresh !== latestRefresh.current) return
-      setCorrections(corr)
       setInitiatives(inits)
       setLinks(lnks)
       setMetrics(mets)
-      setDataVersion((v) => v + 1)
     } catch (e) {
       if (refresh === latestRefresh.current) setError(errorMessage(e))
     }
@@ -80,6 +70,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const replaceActivity = useCallback(
     (updated: Activity) => {
       setActivities((list) => list.map((a) => (a.id === updated.id ? updated : a)))
+      setDataVersion((v) => v + 1)
       window.clearTimeout(refreshTimer.current)
       refreshTimer.current = window.setTimeout(() => void refreshDerived(), REFRESH_DELAY_MS)
     },
@@ -91,11 +82,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setInitiatives(update.initiatives)
     // Links change no other measured number, so nothing needs to be fetched
     setMetrics((m) => m && { ...m, totals: { ...m.totals, linkedInitiatives: update.initiatives.length } })
-    setDataVersion((v) => v + 1)
-  }, [])
-
-  const applyCorrections = useCallback((updated: Correction[]) => {
-    setCorrections(updated)
     setDataVersion((v) => v + 1)
   }, [])
 
@@ -114,7 +100,6 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       initiatives,
       links,
       metrics,
-      corrections,
       loading,
       error,
       dataVersion,
@@ -122,9 +107,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setConnections,
       replaceActivity,
       applyLinkUpdate,
-      applyCorrections,
     }),
-    [range, connections, activities, includedCount, activityById, initiatives, links, metrics, corrections, loading, error, dataVersion, reload, replaceActivity, applyLinkUpdate, applyCorrections],
+    [range, connections, activities, includedCount, activityById, initiatives, links, metrics, loading, error, dataVersion, reload, replaceActivity, applyLinkUpdate],
   )
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>
