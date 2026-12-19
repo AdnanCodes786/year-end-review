@@ -30,7 +30,7 @@ function Header({ authEnabled, userLabel, userEmail, onSignOut }: HeaderProps) {
     <header className="topbar">
       <span className="brand">
         <BrandMark />
-        Engineering 360
+        YearTrace
       </span>
       {connections.some((c) => c.isSample) && (
         <span className="tag tag-sample">
@@ -111,7 +111,7 @@ export default function App() {
     case 'loading':
       return (
         <main className="center-screen">
-          <LoadingStatus label="Starting Engineering 360…" />
+          <LoadingStatus label="Starting YearTrace…" />
         </main>
       )
     case 'error':

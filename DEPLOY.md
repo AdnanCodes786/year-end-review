@@ -1,4 +1,4 @@
-# Deploying Engineering 360
+# Deploying YearTrace
 
 The browser talks only to Vercel. Vercel serves the React app and passes every `/api/...` request to the Express server on Render, which uses MongoDB Atlas and Gemini.
 
@@ -33,7 +33,7 @@ git grep --cached -lE 'AIza[A-Za-z0-9_-]{20}|gh[pousr]_[A-Za-z0-9]{20}|github_pa
 If `server/.env` appears, stop: run `git rm --cached server/.env`, check that `.gitignore` contains `.env`, and repeat the checks. If both checks are clean:
 
 ```powershell
-git commit -m "Engineering 360"
+git commit -m "YearTrace"
 git remote add origin https://github.com/YOUR-NAME/YOUR-REPO.git
 git push -u origin main
 ```

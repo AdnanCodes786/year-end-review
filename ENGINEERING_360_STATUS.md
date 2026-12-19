@@ -1,7 +1,7 @@
-# Engineering 360 — Implementation Summary & Reference Guide
+# YearTrace — Implementation Summary & Reference Guide
 
 ## 1. Product Overview
-**Engineering 360** is an AI-powered personal Engineering Year-in-Review and Growth Planning application for individual software engineers. It ingests engineering activity from **GitHub**, **Jira Cloud**, and **Google Calendar / Google Meet** (plus a cross-linked **Sample Workspace**), links related work across platforms into end-to-end **Initiatives**, separates code-computed **Measured Facts** from **AI Interpretations**, verifies every AI citation against real activity IDs, and generates a **Q1–Q4 Year-End Growth Plan**, **5-Dimensional Insights**, **AI Analyst Q&A**, and a **Privacy-Filtered Shareable Year-in-Review**.
+**YearTrace** is an AI-powered personal Engineering Year-in-Review and Growth Planning application for individual software engineers. It ingests engineering activity from **GitHub**, **Jira Cloud**, and **Google Calendar / Google Meet** (plus a cross-linked **Sample Workspace**), links related work across platforms into end-to-end **Initiatives**, separates code-computed **Measured Facts** from **AI Interpretations**, verifies every AI citation against real activity IDs, and generates a **Q1–Q4 Year-End Growth Plan**, **5-Dimensional Insights**, **AI Analyst Q&A**, and a **Privacy-Filtered Shareable Year-in-Review**.
 
 ---
 

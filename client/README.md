@@ -1,4 +1,4 @@
-# Engineering 360 – client
+# YearTrace – client
 
 React + TypeScript + Vite frontend (plain CSS, no UI library).
 

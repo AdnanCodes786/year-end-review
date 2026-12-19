@@ -297,7 +297,7 @@ export function buildShareMarkdown(
 ): { markdown: string; excludedCount: number } {
   const excludedCount = allActivities.filter((a) => a.private).length;
   const lines: string[] = [
-    "# Engineering 360 — Year in Review",
+    "# YearTrace — Year in Review",
     "",
     `_Period: ${metrics.range.from} to ${metrics.range.to} · Private activities excluded: ${excludedCount}_`,
     "",

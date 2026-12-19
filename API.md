@@ -1,4 +1,4 @@
-# Engineering 360 API contract
+# YearTrace API contract
 
 Base: `/api` (Vite dev proxy -> http://localhost:3001). JSON unless noted. Types: `recap/server/src/types.ts` (copy the TS interfaces into the client; do not import zod in the client).
 

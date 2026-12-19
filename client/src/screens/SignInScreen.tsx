@@ -23,10 +23,10 @@ const MODES: { id: Mode; label: string }[] = [
 /** Explains the product with one linked piece of work, as the app would show it. */
 function Intro() {
   return (
-    <section className="signin-intro" aria-label="About Engineering 360">
+    <section className="signin-intro" aria-label="About YearTrace">
       <span className="brand">
         <BrandMark />
-        Engineering 360
+        YearTrace
       </span>
       <div className="signin-pitch">
         <h1>See what your year of engineering adds up to</h1>

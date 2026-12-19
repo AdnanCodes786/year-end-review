@@ -51,7 +51,7 @@ export function SharePanel() {
               <button
                 type="button"
                 className="btn btn-small"
-                onClick={() => downloadText('engineering-360-review.md', shared.markdown)}
+                onClick={() => downloadText('yeartrace-review.md', shared.markdown)}
               >
                 Download (.md)
               </button>

@@ -1,7 +1,7 @@
 {
-  "name": "engineering360-server",
+  "name": "yeartrace-server",
   "version": "1.0.0",
-  "description": "Engineering 360 API",
+  "description": "YearTrace API",
   "main": "src/index.ts",
   "scripts": {
     "dev": "tsx watch src/index.ts",

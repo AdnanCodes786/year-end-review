@@ -2,7 +2,7 @@ import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 
-describe("Engineering 360 HTTP API", () => {
+describe("YearTrace HTTP API", () => {
   const app = createApp();
 
   it("enforces authentication, supports signup + login, and isolates sessions per user", async () => {
@@ -73,7 +73,7 @@ describe("Engineering 360 HTTP API", () => {
     const share = await request(app).post("/api/share").set(headers);
     expect(share.status).toBe(200);
     expect(share.body.excludedCount).toBeGreaterThanOrEqual(bulk.body.updated);
-    expect(share.body.markdown).toContain("# Engineering 360");
+    expect(share.body.markdown).toContain("# YearTrace");
   });
 
   it("loads Jira tickets on connect and never replaces real connections with sample data", async () => {
