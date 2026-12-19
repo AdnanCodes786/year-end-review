@@ -1,11 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { runChat, runInsights, runReport, runYearPlan } from "../ai/prompts.js";
 import { isGeminiConfigured } from "../config.js";
 import { HttpError } from "../http.js";
 import { aiLimiter } from "../rateLimits.js";
-import { addChatTurn, allActivities, type ResultKind, type Session } from "../session.js";
+import { addChatTurn, allActivities, invalidateAnalysis, type ResultKind, type Session } from "../session.js";
 import { buildShareMarkdown } from "../share.js";
-import { ChatRequestSchema, type ChatTurn } from "../types.js";
+import { ChatRequestSchema, CorrectionSchema, type ChatTurn } from "../types.js";
 import { sessionMetrics } from "../workspace.js";
 import { wrap } from "./helpers.js";
 
@@ -17,7 +18,12 @@ async function generate(session: Session, kind: ResultKind): Promise<unknown> {
   // Data may change while the model is writing. If activities are made private meanwhile, `session.results`
   // is replaced, so this result lands in the discarded object and is never saved.
   const { dataVersion, results } = session;
-  const data = await GENERATORS[kind](allActivities(session), session.initiatives, sessionMetrics(session));
+  const data = await GENERATORS[kind](
+    allActivities(session),
+    session.initiatives,
+    sessionMetrics(session),
+    session.corrections,
+  );
   results[kind] = { data, dataVersion };
   return data;
 }
@@ -61,7 +67,14 @@ aiRoutes.post(
     const session = req.session!;
     const { question } = ChatRequestSchema.parse(req.body);
     const { results } = session;
-    const answer = await runChat(question, session.chat, allActivities(session), session.initiatives, sessionMetrics(session));
+    const answer = await runChat(
+      question,
+      session.chat,
+      allActivities(session),
+      session.initiatives,
+      sessionMetrics(session),
+      session.corrections,
+    );
     const turn: ChatTurn = { question, answer, askedAt: new Date().toISOString() };
     // Replaced results mean activities were made private meanwhile, and this answer may mention them.
     if (session.results === results) addChatTurn(session, turn);
@@ -74,6 +87,39 @@ aiRoutes.delete(
   wrap((req, res) => {
     req.session!.chat = [];
     res.json([]);
+  }),
+);
+
+const MAX_CORRECTIONS = 50;
+
+aiRoutes.get(
+  "/corrections",
+  wrap((req, res) => {
+    res.json(req.session!.corrections);
+  }),
+);
+
+aiRoutes.post(
+  "/corrections",
+  wrap((req, res) => {
+    const session = req.session!;
+    const input = CorrectionSchema.parse(req.body);
+    if (session.corrections.length >= MAX_CORRECTIONS) {
+      throw new HttpError(400, `You can keep ${MAX_CORRECTIONS} corrections. Remove one first.`);
+    }
+    session.corrections.push({ id: randomUUID(), ...input });
+    invalidateAnalysis(session);
+    res.json(session.corrections);
+  }),
+);
+
+aiRoutes.delete(
+  "/corrections/:id",
+  wrap((req, res) => {
+    const session = req.session!;
+    session.corrections = session.corrections.filter((c) => c.id !== req.params.id);
+    invalidateAnalysis(session);
+    res.json(session.corrections);
   }),
 );
 

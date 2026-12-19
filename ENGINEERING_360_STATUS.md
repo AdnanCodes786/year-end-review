@@ -23,7 +23,7 @@ server/src/
   db.ts, models/, vault.ts        connection, schemas, encryption
   http.ts, logger.ts              outgoing requests, log with secrets removed
   types.ts                        domain types, AI schemas, request schemas
-  connectors/                     github, jira, calendar, sample data
+  connectors/                     github, jira, calendar, imported notes and files, sample data
   correlate/                      links between activities, initiatives
   analysis/                       metrics, quarter counts, rule-based signals
   ai/                             prompt context, Gemini call, generators, answer cleanup

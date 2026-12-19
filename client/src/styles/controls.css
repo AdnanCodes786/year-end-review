@@ -226,6 +226,10 @@ input[type='checkbox'] {
   --tone: var(--calendar);
 }
 
+.source-files {
+  --tone: var(--files);
+}
+
 .confidence-bars {
   display: inline-flex;
   align-items: end;

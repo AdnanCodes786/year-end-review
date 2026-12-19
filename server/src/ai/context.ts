@@ -1,6 +1,6 @@
 import { dataNotes, findSignals, quarterFacts } from "../analysis/signals.js";
 import { analyzable } from "../privacy.js";
-import type { Activity, Initiative, Metrics } from "../types.js";
+import type { Activity, Correction, Initiative, Metrics } from "../types.js";
 import { numbersIn } from "./cleanup.js";
 
 /** About 100,000 tokens of activity text, well inside Gemini's context window. */
@@ -24,7 +24,7 @@ function describe(a: Activity): string {
     .filter(([, v]) => v !== null && v !== "" && v !== false)
     .map(([k, v]) => `${k}=${String(v)}`)
     .join(", ");
-  const body = a.body ? ` | ${a.body.slice(0, 400)}` : "";
+  const body = a.body ? ` | ${a.kind === "note" ? a.body : a.body.slice(0, 400)}` : "";
   return asData(`[${a.id}] ${a.ts.slice(0, 10)} ${a.kind}${meta ? ` (${meta})` : ""}: ${a.title}${body}`);
 }
 
@@ -61,10 +61,12 @@ const KIND_HEADINGS: [Activity["kind"][], string][] = [
   [["ticket"], "JIRA TICKETS"],
   [["pr", "commit", "issue", "review"], "GITHUB WORK"],
   [["meeting"], "CALENDAR MEETINGS"],
+  [["note"], "NOTES WRITTEN BY THE USER (journal, retrospectives)"],
+  [["record"], "ROWS AND EVENTS FROM THE USER'S FILES"],
 ];
 
 /** Everything the model may know: measured facts first, then each activity grouped by source, oldest first. */
-export function buildContext(all: Activity[], initiatives: Initiative[], metrics: Metrics): AiContext {
+export function buildContext(all: Activity[], initiatives: Initiative[], metrics: Metrics, corrections: Correction[] = []): AiContext {
   const activities = analyzable(all);
   const shown = selectActivities(activities);
   const notes = dataNotes(activities, metrics);
@@ -86,6 +88,7 @@ export function buildContext(all: Activity[], initiatives: Initiative[], metrics
 Period: ${metrics.range.from} to ${metrics.range.to}. Today: ${new Date().toISOString().slice(0, 10)}.
 Totals: ${JSON.stringify(metrics.totals)}
 By quarter: ${JSON.stringify(quarterFacts(activities, metrics.range))}
+By month: ${JSON.stringify(metrics.monthly)}
 By project: ${JSON.stringify(metrics.byProject)}
 
 ## LIMITS OF THIS DATA
@@ -93,6 +96,9 @@ ${notes.map((n) => `- ${n}`).join("\n") || "- None found"}
 
 ## POSSIBLE MISTAKES OR FRICTION (found by rules; read the activities before drawing conclusions)
 ${signals.join("\n") || "- None found"}
+
+## CORRECTIONS FROM THE USER (their own account of earlier AI conclusions)
+${corrections.map((c) => `- About "${asData(c.claim)}": ${asData(c.note)}`).join("\n") || "- None"}
 
 ## LINKED WORK ACROSS TOOLS
 ${

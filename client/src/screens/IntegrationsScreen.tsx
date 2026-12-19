@@ -1,4 +1,5 @@
 import { CalendarCard } from '../components/integrations/CalendarCard'
+import { FilesCard } from '../components/integrations/FilesCard'
 import { GithubCard } from '../components/integrations/GithubCard'
 import { JiraCard } from '../components/integrations/JiraCard'
 import { SampleWorkspace } from '../components/integrations/SampleWorkspace'
@@ -15,7 +16,7 @@ export function IntegrationsScreen({ onNavigate }: { onNavigate: (id: ScreenId) 
 
   return (
     <>
-      <PageHeader title="Integrations" subtitle="Connect the tools you work in. Access is read-only, and GitHub alone is enough to start." />
+      <PageHeader title="Integrations" subtitle="Connect the tools you work in, or bring your own notes and files. Access is read-only, and any one source is enough to start." />
       {error && <ErrorAlert message={error} onRetry={() => void reload()} />}
       <SetupStatus onNavigate={onNavigate} />
 
@@ -30,6 +31,7 @@ export function IntegrationsScreen({ onNavigate }: { onNavigate: (id: ScreenId) 
           <GithubCard connection={find('github')} />
           <JiraCard connection={find('jira')} />
           <CalendarCard connection={find('calendar')} />
+          <FilesCard connection={find('files')} />
         </div>
       </section>
 

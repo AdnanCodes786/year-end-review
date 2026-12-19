@@ -6,6 +6,9 @@ const MAX_QUESTIONS = 5
 
 /** Ordered by usefulness. A question is offered only when every source it needs has data. */
 const QUESTIONS: { text: string; needs: Source[] }[] = [
+  { text: 'Which months drained me most, and why?', needs: [] },
+  { text: 'What were the turning points of my year?', needs: [] },
+  { text: 'What might I be blind to?', needs: [] },
   { text: 'Which piece of work can you trace from ticket to merged pull request?', needs: ['jira', 'github'] },
   { text: 'What were my biggest engineering contributions?', needs: ['github'] },
   { text: 'Which problems kept coming back after I fixed them?', needs: ['jira'] },

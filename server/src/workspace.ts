@@ -24,7 +24,7 @@ export function sessionMetrics(session: Session): Metrics {
 /** The groups an activity belongs to, for changing the privacy of a whole source or repository. */
 const groupsOf = (a: Activity): string[] => [`source:${a.source}`, ...(a.meta.repo ? [`repo:${String(a.meta.repo)}`] : [])];
 
-const ID_PREFIX: Record<Source, string> = { github: "GH-", jira: "JIRA-", calendar: "CAL-" };
+const ID_PREFIX: Record<Source, string> = { github: "GH-", jira: "JIRA-", calendar: "CAL-", files: "FILE-" };
 
 /** Same question for an activity that isn't loaded, answered from its ID, such as "GH-PR-acme/api#12". */
 function isIdInGroup(id: string, { field, value }: Pick<BulkPrivacy, "field" | "value">): boolean {
@@ -46,7 +46,7 @@ export function loadActivities(session: Session, updates: (SourceState & { sourc
   }
   recorrelate(session);
 
-  const saved = JSON.stringify([session.results, session.chat]);
+  const saved = JSON.stringify([session.results, session.chat, session.corrections]);
   const exposed = allActivities(session).filter(
     (a) => a.private && (visibleBefore.has(a.id) || saved.includes(JSON.stringify(a.id))),
   );
@@ -72,7 +72,9 @@ export function setGroupPrivacy(session: Session, change: BulkPrivacy): Activity
     // Also covers items from another period: earlier choices to include them, and AI text that cites them
     for (const id of items.keys()) if (isIdInGroup(id, change)) items.set(id, true);
     session.results = {};
-    session.chat = session.chat.filter(({ answer }) => !answer.evidenceIds.some((id) => isIdInGroup(id, change)));
+    const isClean = ({ evidenceIds }: { evidenceIds: string[] }) => !evidenceIds.some((id) => isIdInGroup(id, change));
+    session.chat = session.chat.filter(({ answer }) => isClean(answer));
+    session.corrections = session.corrections.filter(isClean);
   } else if (field === "repo") groups.delete(group);
   else for (const a of members) for (const g of groupsOf(a)) groups.delete(g); // a source includes its repositories
   const changed = members.filter((a) => a.private !== isPrivate);

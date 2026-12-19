@@ -3,6 +3,7 @@ import { downloadText, formatNumber } from '../../format'
 import type { Generated } from '../../hooks/useGenerated'
 import type { Mistake, QuarterReview, Source, WorkItem, YearPlanGoal, YearPlanResult } from '../../types'
 import { ProvenanceTag } from '../Badges'
+import { CorrectClaim } from '../Corrections'
 import { EvidenceChips } from '../EvidenceChips'
 import { EvidenceMargin, FindingList, InsufficientEvidence } from '../FindingCard'
 import { GenerationPanel } from '../GenerationPanel'
@@ -23,6 +24,7 @@ function Goal({ goal }: { goal: YearPlanGoal }) {
             <li key={index}>{step}</li>
           ))}
         </ul>
+        <CorrectClaim title={goal.title} text={goal.rationale} evidenceIds={goal.evidenceIds} />
       </div>
       <EvidenceMargin confidence={goal.confidence} evidenceIds={goal.evidenceIds} />
     </article>
@@ -33,6 +35,7 @@ const WORK_GROUPS: { source: Source; title: string; empty: string }[] = [
   { source: 'jira', title: 'Tasks from Jira', empty: 'No Jira tickets in this period support a summary.' },
   { source: 'github', title: 'Code on GitHub', empty: 'No GitHub work in this period supports a summary.' },
   { source: 'calendar', title: 'Meetings', empty: 'No calendar meetings in this period support a summary.' },
+  { source: 'files', title: 'From your notes and files', empty: 'No notes or files in this period support a summary.' },
 ]
 
 function Quarter({ review }: { review: QuarterReview }) {
@@ -94,6 +97,7 @@ function MistakeCard({ mistake }: { mistake: Mistake }) {
             <strong>Caveat:</strong> {mistake.caveat}
           </p>
         )}
+        <CorrectClaim title={mistake.title} text={mistake.text} evidenceIds={mistake.evidenceIds} />
       </div>
       <EvidenceMargin confidence={mistake.confidence} evidenceIds={mistake.evidenceIds} />
     </article>
@@ -120,6 +124,11 @@ function Plan({ plan }: { plan: YearPlanResult }) {
         </div>
       </section>
 
+      <section className="section" aria-labelledby="turning-title">
+        <h2 id="turning-title">Turning points</h2>
+        <FindingList findings={plan.turningPoints} emptyText="Your data shows no clear turning point." />
+      </section>
+
       <section className="section" aria-labelledby="work-title">
         <h2 id="work-title">What you did</h2>
         {WORK_GROUPS.map(({ source, title, empty }) => (
@@ -137,6 +146,14 @@ function Plan({ plan }: { plan: YearPlanResult }) {
         </section>
       )}
 
+      <section className="section" aria-labelledby="blind-title">
+        <h2 id="blind-title">Possible blind spots</h2>
+        <FindingList
+          findings={plan.blindSpots}
+          emptyText="No blind spots could be supported with evidence. Adding your own notes makes them easier to find."
+        />
+      </section>
+
       <section className="section" aria-labelledby="mistakes-title">
         <h2 id="mistakes-title">Mistakes and how to improve</h2>
         {plan.mistakes.length > 0 ? (
@@ -152,11 +169,15 @@ function Plan({ plan }: { plan: YearPlanResult }) {
 
       <section className="section" aria-labelledby="roadmap-title">
         <h2 id="roadmap-title">Plan for next year</h2>
-        <div>
-          {plan.quarterlyRoadmap.map((goal, index) => (
-            <Goal key={index} goal={goal} />
-          ))}
-        </div>
+        {plan.quarterlyRoadmap.length > 0 ? (
+          <div>
+            {plan.quarterlyRoadmap.map((goal, index) => (
+              <Goal key={index} goal={goal} />
+            ))}
+          </div>
+        ) : (
+          <p className="muted">There is too little evidence for a realistic plan. Connect another source or add notes, then regenerate.</p>
+        )}
       </section>
 
       <InsufficientEvidence topics={plan.insufficientEvidence} />
@@ -177,7 +198,7 @@ export function PlanPanel({ generation }: { generation: Generated<YearPlanResult
       droppedCount={data?.droppedItems ?? 0}
       actions={
         data && (
-          <button type="button" className="btn" onClick={() => downloadText('year-end-engineering-plan.md', planToMarkdown(data))}>
+          <button type="button" className="btn" onClick={() => downloadText('year-end-plan.md', planToMarkdown(data))}>
             Download (.md)
           </button>
         )

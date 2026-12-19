@@ -8,6 +8,7 @@ export interface QuarterFacts {
   ticketsCreated: number;
   ticketsResolved: number;
   meetings: number;
+  fileEntries: number;
 }
 
 /** Facts worth questioning in a retrospective, each tied to the activities that show it. */
@@ -26,7 +27,7 @@ export function quarterFacts(activities: Activity[], range: Metrics["range"], to
     for (const q of [1, 2, 3, 4]) {
       const quarter = `${year}-Q${q}`;
       if (quarter < quarterOf(range.from) || quarter > quarterOf(last)) continue;
-      facts.set(quarter, { quarter, prs: 0, commits: 0, reviews: 0, ticketsCreated: 0, ticketsResolved: 0, meetings: 0 });
+      facts.set(quarter, { quarter, prs: 0, commits: 0, reviews: 0, ticketsCreated: 0, ticketsResolved: 0, meetings: 0, fileEntries: 0 });
     }
   }
   for (const a of activities) {
@@ -37,6 +38,7 @@ export function quarterFacts(activities: Activity[], range: Metrics["range"], to
       else if (a.kind === "review") f.reviews++;
       else if (a.kind === "ticket") f.ticketsCreated++;
       else if (a.kind === "meeting") f.meetings++;
+      else if (a.source === "files") f.fileEntries++;
     }
     if (a.kind === "ticket" && typeof a.meta.resolvedAt === "string") {
       const resolved = facts.get(quarterOf(a.meta.resolvedAt));
@@ -71,11 +73,15 @@ export function findSignals(activities: Activity[]): Signal[] {
 /** Limits of the data that would otherwise lead to wrong conclusions. */
 export function dataNotes(activities: Activity[], metrics: Metrics): string[] {
   const notes: string[] = [];
-  const counts = { github: 0, jira: 0, calendar: 0 };
+  const counts = { github: 0, jira: 0, calendar: 0, files: 0 };
   for (const a of activities) counts[a.source]++;
   for (const [source, name] of [["github", "GitHub"], ["jira", "Jira"], ["calendar", "Google Calendar"]] as const) {
     if (!metrics.coverage[source]) notes.push(`${name} is not connected, so nothing can be said about it.`);
     else if (counts[source] === 0) notes.push(`${name} is connected but has no activity in this period.`);
+  }
+
+  if (counts.files === 0) {
+    notes.push("No personal notes were added, so how the work felt is not recorded. Busy months can be shown, but not whether they were tiring.");
   }
 
   const tickets = activities.filter((a) => a.kind === "ticket");

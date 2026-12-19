@@ -45,7 +45,7 @@ describe("YearTrace HTTP API", () => {
 
     const connected = await request(app).post("/api/connect/sample").set(headers);
     expect(connected.status).toBe(200);
-    expect(connected.body).toHaveLength(3);
+    expect(connected.body).toHaveLength(4);
 
     const metricsBefore = await request(app).get("/api/metrics").set(headers);
     expect(metricsBefore.status).toBe(200);

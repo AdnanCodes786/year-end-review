@@ -15,6 +15,7 @@ export function createApp() {
       credentials: false,
     }),
   );
+  app.use("/api/import", express.json({ limit: "1mb" })); // whole files
   app.use(express.json({ limit: "256kb" }));
 
   // Request logger. Reading the log is not logged itself.

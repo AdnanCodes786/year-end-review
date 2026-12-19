@@ -5,15 +5,16 @@ import { dbEnabled } from "./db.js";
 import { HttpError } from "./http.js";
 import { findLeaks } from "./privacy.js";
 import { loadSession, saveSession } from "./sessionStore.js";
-import type { Activity, ChatTurn, Initiative, Link, Source } from "./types.js";
+import type { Activity, ChatTurn, Correction, Initiative, Link, Source } from "./types.js";
 import type { GithubCreds } from "./connectors/github.js";
 import type { JiraCreds } from "./connectors/jira.js";
 import type { CalendarCreds } from "./connectors/calendar.js";
+import type { FileCreds } from "./connectors/files.js";
 
 export interface SourceState {
   label: string;
   isSample: boolean;
-  creds?: GithubCreds | JiraCreds | CalendarCreds;
+  creds?: GithubCreds | JiraCreds | CalendarCreds | FileCreds;
   activities: Activity[];
   error?: string;
 }
@@ -43,6 +44,7 @@ export interface Session {
   dataVersion: number;
   results: Partial<Record<ResultKind, SavedResult>>;
   chat: ChatTurn[];
+  corrections: Correction[];
 }
 
 /** Everyone who clicks "Demo Engineer" shares this account, so its workspaces are never saved or reused. */
@@ -119,6 +121,7 @@ function createSession(uid: string): Session {
     dataVersion: 0,
     results: {},
     chat: [],
+    corrections: [],
   };
   sessions.set(session.id, session);
   return session;
@@ -151,17 +154,17 @@ export function invalidateAnalysis(s: Session): void {
 
 /**
  * Removes everything the AI wrote from activities that were made private or disconnected: all saved
- * results, and chat turns that cite or quote them.
+ * results, and chat turns and corrections that cite or quote them.
  */
 export function forgetActivities(s: Session, removed: Activity[]): void {
   invalidateAnalysis(s);
   s.results = {};
   const ids = new Set(removed.map((a) => a.id));
   const hidden = removed.map((a) => ({ ...a, private: true }));
-  s.chat = s.chat.filter(
-    ({ question, answer }) =>
-      !answer.evidenceIds.some((id) => ids.has(id)) && findLeaks(`${question}\n${answer.answer}`, hidden).length === 0,
-  );
+  const isClean = (evidenceIds: string[], text: string): boolean =>
+    !evidenceIds.some((id) => ids.has(id)) && findLeaks(text, hidden).length === 0;
+  s.chat = s.chat.filter(({ question, answer }) => isClean(answer.evidenceIds, `${question}\n${answer.answer}`));
+  s.corrections = s.corrections.filter((c) => isClean(c.evidenceIds, `${c.claim}\n${c.note}`));
 }
 
 const MAX_SAVED_TURNS = 100;

@@ -2,21 +2,24 @@
 
 **Live app: [year-end-client.vercel.app](https://year-end-client.vercel.app)** (API: [year-end-review.onrender.com](https://year-end-review.onrender.com/health)). The free server sleeps when idle, so the first visit can take about a minute.
 
-**YearTrace helps a software engineer see what their year added up to, with evidence for every claim.**
+**YearTrace turns a person's year into an honest review and a realistic plan, with evidence for every claim.**
 
 A year of work is spread over pull requests, tickets and meetings. When a review or a planning talk comes up, engineers rely on memory, forget early work, and can't easily show how a ticket became a fix. A general AI chatbot writes a nice summary, but it can invent things.
 
-YearTrace connects GitHub, Jira Cloud and Google Calendar, links related work, counts what can be counted in code, and lets AI interpret the rest only where it can cite real activity. It is for the engineer's own reflection, not for ranking people.
+YearTrace connects GitHub, Jira Cloud and Google Calendar, takes in your own notes and files, links related work, counts what can be counted in code, and lets AI interpret the rest only where it can cite real activity. It is for your own reflection, not for ranking people.
 
 ## What it does
 
 | Need | Feature |
 |---|---|
 | "What did I actually do?" | **Dashboard** and **Activity Explorer**: totals counted by code, a monthly chart and a searchable timeline |
+| "Use what I have" | **Notes and files**: journal notes, retrospectives, project logs, expense or activity tables and calendar exports (`.txt`, `.md`, `.csv`, `.tsv`, `.ics`, or pasted text). Each dated entry becomes evidence the AI can cite. `#private` keeps an entry out |
+| "Which months drained me most?" | Monthly meeting hours and weekend work, counted by code, next to what your own notes say. Without notes the app says that feelings aren't recorded |
 | "How does it fit together?" | **Initiatives**: a ticket, its meetings and its pull requests grouped by ticket keys, PR links, or similar wording within 10 days. You can confirm, reject or add links |
 | "Answer my question" | **AI Analyst**: answers in plain words with clickable evidence, and can be challenged. The conversation is saved |
 | "What do the patterns say?" | **Insights**: contribution, execution, collaboration, quality and growth, plus what the data can't show |
-| "What should I improve?" | **Year analysis and plan**: each quarter, what was done, what went wrong, and one goal for each of Q1 to Q4 |
+| "What should I improve?" | **Year analysis and plan**: each quarter, turning points, what was done, possible blind spots, what went wrong, and one goal for each of Q1 to Q4 |
+| "That's not right" | **Corrections**: say what is wrong with an AI claim. Later results use your account, and say so if the evidence contradicts it |
 | "I need something to share" | **Review and share**: a Markdown review without private items |
 
 No accounts to connect? Choose **Continue as Demo Engineer**, then **Integrations > Load sample workspace**.
@@ -24,7 +27,7 @@ No accounts to connect? Choose **Continue as Demo Engineer**, then **Integration
 ## How it works
 
 ```text
-GitHub, Jira, Calendar ──> connectors ──> activities ──> links ──> initiatives
+Tools, notes, files ─────> connectors ──> activities ──> links ──> initiatives
                                               │ (private items removed)
                                               ├──> metrics, counted by code ──> Dashboard
                                               └──> prompt ──> Gemini ──> checks ──> AI screens
@@ -90,6 +93,7 @@ The server tests use a stubbed model and stubbed GitHub and Jira, so they need n
 - A sync loads at most 400 pull requests, 200 reviews, 200 issues and 400 searched commits, 500 tickets and 1000 calendar events. The app warns when a limit is reached.
 - Reviews are dated by when the pull request was opened, because GitHub search does not return the review date.
 - Calendar access needs a Google token, which lasts about an hour. After that, connect again to sync. One-click Google sign-in needs Firebase settings.
+- Repeating events in a calendar export are counted once, and event times are read as written, without time zones.
 - Linking by wording can be wrong, which is why links can be corrected.
 - The share check finds copied text, not a reworded private fact.
 - Login tokens can't be revoked before they expire.

@@ -31,6 +31,7 @@ export function buildShareMarkdown(
     `- **Code reviews given:** ${metrics.totals.reviewsGiven}`,
     `- **Jira tickets completed:** ${metrics.totals.ticketsCompleted} (of ${metrics.totals.ticketsAssigned} assigned)`,
     `- **Scheduled meetings:** ${metrics.totals.meetings} (${metrics.totals.meetingHours}h total)`,
+    `- **Entries from own notes and files:** ${metrics.totals.notes + metrics.totals.fileRecords}`,
     `- **Cross-platform initiatives:** ${metrics.totals.linkedInitiatives}`,
     "",
     "## Executive Summary _(AI interpretation)_",

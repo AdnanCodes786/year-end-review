@@ -27,6 +27,10 @@ Errors: non-2xx with `{ "error": string }`.
 | POST `/insights` | | `{ dimensions: { key, findings: Finding[], insufficientEvidence: string[] }[], droppedFindings: number }` (slow, 10-40s; saved; `?refresh=1` writes a new one) |
 | POST `/report` | | `{ summary, sections: { key, items: Finding[] }[], insufficientEvidence: string[], droppedItems: number }` (slow) |
 | POST `/plan` | | `{ headline, yearSummary, timeline, workDone, strengthsObserved, mistakes, quarterlyRoadmap, insufficientEvidence, droppedItems }` (slow). `timeline` counts are measured in code; the rest is AI text checked against the cited activities |
+| POST `/import` | `{ name, text, date }` | `Connection & { range, warnings }`. Adds notes (`.txt`, `.md` or pasted text), tables (`.csv`, `.tsv`) or calendar exports (`.ics`). `date` (YYYY-MM-DD) is used for text without its own date. At most 300,000 characters per file |
+| GET `/corrections` | | `Correction[]` = `{ id, claim, note, evidenceIds }[]`, what the user said about AI claims |
+| POST `/corrections` | `{ claim, note, evidenceIds }` | `Correction[]`. Used by every later AI answer, and marks saved results as stale |
+| DELETE `/corrections/:id` | | `Correction[]` |
 | GET `/insights`, `/report`, `/plan` | | `{ data, stale }`: the saved result (`data` is null if there is none). `stale` is true when the synced data has changed since. Never calls the AI |
 | GET `/chat` | | `ChatTurn[]`, the saved conversation, oldest first |
 | POST `/chat` | `{ question: string }` | `ChatTurn` = `{ question, answer: { answer, evidenceIds: string[], confidence, thinEvidence: boolean }, askedAt }`. The server adds earlier turns as context |

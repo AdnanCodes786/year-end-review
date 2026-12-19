@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { connectCalendar, fetchCalendar, type CalendarCreds } from "../connectors/calendar.js";
 import type { DateRange, FetchResult } from "../connectors/common.js";
+import { fetchFiles, filesLabel, mergeEntries, parseFile, type FileCreds } from "../connectors/files.js";
 import { connectGithub, fetchGithub, type GithubCreds } from "../connectors/github.js";
 import { connectJira, fetchJira, type JiraCreds } from "../connectors/jira.js";
 import { fetchSample } from "../connectors/sample.js";
@@ -10,8 +11,10 @@ import {
   ConnectCalendarSchema,
   ConnectGithubSchema,
   ConnectJiraSchema,
+  ImportSchema,
   SOURCES,
   SyncSchema,
+  type Activity,
   type Connection,
   type Source,
 } from "../types.js";
@@ -109,10 +112,41 @@ connectionRoutes.post(
   }),
 );
 
+/** The whole years the entries cover, at most the latest three. */
+function yearsOf(entries: Activity[]): DateRange {
+  const years = entries.map((a) => Number(a.ts.slice(0, 4))).sort((a, b) => a - b);
+  const last = years.at(-1)!;
+  return { from: `${Math.max(years[0]!, last - 2)}-01-01`, to: `${last}-12-31` };
+}
+
+connectionRoutes.post(
+  "/import",
+  wrap((req, res) => {
+    const session = req.session!;
+    const { activities, warnings } = parseFile(ImportSchema.parse(req.body));
+    const current = session.sources.files;
+    const earlier = current && !current.isSample ? (current.creds as FileCreds).entries : [];
+    const entries = mergeEntries(earlier, activities);
+
+    // Files alone decide the period. Next to other sources they follow the period that is loaded.
+    const othersLoaded = SOURCES.some((s) => s !== "files" && session.sources[s]);
+    const range = othersLoaded ? (session.range ?? defaultRange()) : yearsOf(entries);
+    const fetched = fetchFiles({ entries }, range);
+    const outside = entries.length - fetched.activities.length;
+    if (outside > 0) {
+      warnings.push(`${outside} entries are dated outside ${range.from} to ${range.to}. Change the period and sync to include them.`);
+    }
+    session.range = range;
+    const connection = saveSource(session, "files", { label: filesLabel(entries), creds: { entries } }, { ...fetched, warnings });
+    res.json({ ...connection, range });
+  }),
+);
+
 const SAMPLE_LABELS: Record<Source, string> = {
   github: "Alex Rivera · acme/* (sample)",
   jira: "acme.atlassian.net (sample)",
   calendar: "alex.rivera@acme.dev (sample Meet)",
+  files: "journal-2026.md, expenses-2026.csv (sample)",
 };
 
 connectionRoutes.post(
@@ -163,6 +197,8 @@ async function fetchSource(source: Source, state: SourceState, range: DateRange)
       return fetchJira(state.creds as JiraCreds, range);
     case "calendar":
       return fetchCalendar(state.creds as CalendarCreds, range);
+    case "files":
+      return fetchFiles(state.creds as FileCreds, range);
   }
 }
 

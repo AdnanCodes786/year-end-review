@@ -135,3 +135,23 @@
     border-left: 0;
   }
 }
+
+/* What the user said about AI claims */
+.claim-body > .btn-text {
+  justify-self: start;
+}
+
+.corrections summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.corrections li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}

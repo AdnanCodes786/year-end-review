@@ -49,8 +49,8 @@ export function MonthlyChart({ monthly }: { monthly: Metrics['monthly'] }) {
 
   const band = Math.max(MIN_BAND, (available - AXIS_WIDTH) / Math.max(1, monthly.length))
   const width = AXIS_WIDTH + band * monthly.length
-  const bar = Math.min(MAX_BAR, (band * 0.72 - 2 * BAR_GAP) / 3)
-  const groupWidth = 3 * bar + 2 * BAR_GAP
+  const bar = Math.min(MAX_BAR, (band * 0.72 - (SOURCES.length - 1) * BAR_GAP) / SOURCES.length)
+  const groupWidth = SOURCES.length * bar + (SOURCES.length - 1) * BAR_GAP
   const y = (value: number) => TOP + PLOT_HEIGHT * (1 - value / top)
 
   const month = active === null ? undefined : monthly[active]
@@ -73,6 +73,11 @@ export function MonthlyChart({ monthly }: { monthly: Metrics['monthly'] }) {
             <b>{formatNumber(month ? month[source] : monthly.reduce((sum, m) => sum + m[source], 0))}</b>
           </span>
         ))}
+        {month && (
+          <span className="muted">
+            {formatNumber(month.meetingHours)} h in meetings, {formatNumber(month.weekendItems)} items on weekends
+          </span>
+        )}
       </figcaption>
       <div
         ref={ref}
@@ -139,6 +144,8 @@ export function MonthlyChart({ monthly }: { monthly: Metrics['monthly'] }) {
                   <SourceBadge source={source} />
                 </th>
               ))}
+              <th scope="col">Meeting hours</th>
+              <th scope="col">On weekends</th>
             </tr>
           </thead>
           <tbody>
@@ -148,6 +155,8 @@ export function MonthlyChart({ monthly }: { monthly: Metrics['monthly'] }) {
                 {SOURCES.map((source) => (
                   <td key={source}>{formatNumber(m[source])}</td>
                 ))}
+                <td>{formatNumber(m.meetingHours)}</td>
+                <td>{formatNumber(m.weekendItems)}</td>
               </tr>
             ))}
           </tbody>

@@ -7,6 +7,7 @@ import { ConnectionModel } from "../src/models/connection.model.js";
 import { SessionModel } from "../src/models/session.model.js";
 import type { Session } from "../src/session.js";
 import { loadSession, saveSession } from "../src/sessionStore.js";
+import { SOURCES } from "../src/types.js";
 import { seal } from "../src/vault.js";
 
 vi.mock("../src/ai/gemini.js", () => ({ generateStructured: vi.fn() }));
@@ -212,12 +213,12 @@ it("writes only connections that changed to the database", async () => {
   vi.spyOn(SessionModel, "updateOne").mockResolvedValue({} as never);
   const write = vi.spyOn(ConnectionModel, "bulkWrite").mockResolvedValue({} as never);
   const session: Session = {
-    id: "s1", uid: "u1", touchedAt: 0, links: [], decisions: new Map(), initiatives: [], dataVersion: 0, results: {}, chat: [],
+    id: "s1", uid: "u1", touchedAt: 0, links: [], decisions: new Map(), initiatives: [], dataVersion: 0, results: {}, chat: [], corrections: [],
     privacy: { items: new Map(), groups: new Set() },
     sources: { jira: { label: "Jira", isSample: false, creds: { baseUrl: "https://x.atlassian.net", auth: "Basic secret", accountId: "a" }, activities: [] } },
   };
   await saveSession(session);
-  expect(write.mock.calls[0]![0]).toHaveLength(3);
+  expect(write.mock.calls[0]![0]).toHaveLength(SOURCES.length);
   expect(JSON.stringify(write.mock.calls[0]![0])).not.toContain("Basic secret");
 
   await saveSession(session);

@@ -6,10 +6,11 @@ import { SOURCES, type Source } from "./types.js";
 import { seal, unseal } from "./vault.js";
 
 /** Raise this when the shape of AI results changes, so results saved in the old shape are not reused. */
-const AI_RESULT_VERSION = 3;
+const AI_RESULT_VERSION = 4;
 
 /** The parts of a session stored encrypted in `sessions.state`. */
 interface SavedState extends Pick<Session, "links" | "initiatives" | "dataVersion" | "results" | "chat"> {
+  corrections?: Session["corrections"]; // missing in workspaces saved by older versions
   aiVersion?: number;
   decisions: [string, "confirmed" | "rejected" | "manual"][];
   privacy?: { items: [string, boolean][]; groups: string[] }; // missing in workspaces saved by older versions
@@ -32,6 +33,7 @@ export async function saveSession(s: Session): Promise<void> {
     dataVersion: s.dataVersion,
     results: s.results,
     chat: s.chat,
+    corrections: s.corrections,
     aiVersion: AI_RESULT_VERSION,
     decisions: [...s.decisions],
     privacy: { items: [...s.privacy.items], groups: [...s.privacy.groups] },
@@ -93,9 +95,10 @@ export async function loadSession(uid: string): Promise<Session | null> {
     ...(doc.range ? { range: { from: doc.range.from, to: doc.range.to } } : {}),
     links: state.links,
     initiatives: state.initiatives,
-    ...(state.aiVersion === AI_RESULT_VERSION
-      ? { dataVersion: state.dataVersion, results: state.results, chat: state.chat }
-      : { dataVersion: 0, results: {}, chat: [] }),
+    dataVersion: state.dataVersion ?? 0,
+    results: state.aiVersion === AI_RESULT_VERSION ? state.results : {},
+    chat: state.chat ?? [],
+    corrections: state.corrections ?? [],
     decisions: new Map(state.decisions),
     privacy: {
       items: new Map(state.privacy?.items ?? markedPrivate.map((a) => [a.id, true])),

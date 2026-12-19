@@ -11,11 +11,13 @@ function describeGroup(members: Activity[]): { title: string; summary: string } 
     prs: members.filter((m) => m.kind === "pr").length,
     tickets: members.filter((m) => m.kind === "ticket").length,
     meetings: members.filter((m) => m.kind === "meeting").length,
+    notes: members.filter((m) => m.kind === "note").length,
   };
   const parts: string[] = [];
   if (counts.tickets) parts.push(`${counts.tickets} Jira ticket${counts.tickets > 1 ? "s" : ""}`);
   if (counts.prs) parts.push(`${counts.prs} GitHub PR${counts.prs > 1 ? "s" : ""}`);
   if (counts.meetings) parts.push(`${counts.meetings} meeting${counts.meetings > 1 ? "s" : ""}`);
+  if (counts.notes) parts.push(`${counts.notes} note${counts.notes > 1 ? "s" : ""}`);
   const summary = `Connected journey across ${sources.join(", ")} (${parts.join(", ") || `${members.length} activities`}).`;
   return { title: `${keyPrefix}${cleanTitle || lead.title}`, summary };
 }

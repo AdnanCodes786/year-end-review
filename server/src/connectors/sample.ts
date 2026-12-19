@@ -1,5 +1,6 @@
 import type { Activity } from "../types.js";
 import { type DateRange, type FetchResult, extractRefs, inRange, prUrl } from "./common.js";
+import { SAMPLE_FILE_ENTRIES } from "./sampleFiles.js";
 
 /**
  * Bundled sample workspace for "Alex Rivera", a backend/full-stack engineer at a fictional company.
@@ -189,6 +190,9 @@ export const SAMPLE_ACTIVITIES: Activity[] = [
   meeting("plat12-blocked", "PLAT-12 sync with infra: Redis cluster access", "Blocked on cluster access; need infra to provision credentials.", day("11-20", "14:00"), 30, 4, { mine: true }),
   meeting("one-on-one-mar", "1:1 Alex / Dana", "Workload and priorities.", day("03-04", "17:00"), 30, 2, { recurring: true, private: true }),
   meeting("one-on-one-nov", "1:1 Alex / Dana: growth path", "Discuss next year goals.", day("11-12", "10:00"), 30, 2, { recurring: true, private: true }),
+
+  // ---- Own notes and files -------------------------------------------------
+  ...SAMPLE_FILE_ENTRIES,
 ];
 
 export function fetchSample(range: DateRange): FetchResult {

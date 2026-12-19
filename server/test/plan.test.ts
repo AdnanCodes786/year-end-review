@@ -23,6 +23,8 @@ const answer = {
   quarterReviews: [],
   workDone: [],
   strengthsObserved: [],
+  turningPoints: [],
+  blindSpots: [],
   mistakes: [],
   quarterlyRoadmap: [],
   insufficientEvidence: [],

@@ -23,7 +23,7 @@ export function EvidenceChips({ ids }: { ids: string[] }) {
         const content = (
           <>
             <span className="source-dot" aria-hidden="true" />
-            <span className="chip-text">{id}</span>
+            <span className="chip-text">{activity.source === 'files' ? activity.title : id}</span>
           </>
         )
         return (
