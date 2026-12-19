@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://REPLACE-WITH-YOUR-BACKEND.onrender.com/api/$1"
+      "destination": "https://year-end-review.onrender.com/api/$1"
     }
   ],
   "headers": [
